@@ -1,5 +1,7 @@
-/* Hub Sign seal, v1, 29 Nov 2026.
-   Puts the signatures, the stamps and the envelope ID onto the original PDFs, and makes the signing certificate.
+/* Hub Sign seal, v2, 30 Nov 2026. v1 was 29 Nov.
+   Puts the signatures, the stamps and the envelope ID onto the original PDFs, and makes the certificate of completion.
+   From v2 the stamp and the certificate are laid out the way DocuSign's are: a bracket with Signed by and the signature
+   ID, grey section bars, three columns. Our own name and colour, never theirs.
    The same file runs in the client signing page, in the Hub Sign tab and in node. Keep the copies identical.
    Browser: load pdf-lib first, it sets window.PDFLib. Node: require('./seal.js'). */
 (function (root, make) {
@@ -10,11 +12,13 @@
 })(typeof self !== 'undefined' ? self : this, function (PDFLib) {
   'use strict';
   var PDFDocument = PDFLib.PDFDocument, StandardFonts = PDFLib.StandardFonts, rgb = PDFLib.rgb, degrees = PDFLib.degrees;
+  var ROUND = PDFLib.LineCapStyle ? PDFLib.LineCapStyle.Round : 1;
   var TZ = 'Australia/Brisbane', TZNAME = 'AEST';
   var INK = rgb(0.09, 0.27, 0.66), GREY = rgb(0.4, 0.43, 0.48), DARK = rgb(0.09, 0.1, 0.12);
   var RULE = rgb(0.86, 0.88, 0.91), SOFT = rgb(0.96, 0.97, 0.98), GOOD = rgb(0.07, 0.5, 0.29);
+  var BRACKET = rgb(0.11, 0.35, 0.86), BAR = rgb(0.862, 0.862, 0.862), INKBLACK = rgb(0, 0, 0);
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  var VERSION = 'Hub Sign 1';
+  var VERSION = 'Hub Sign 2';
 
   // ---------- times, all from the signing server's clock, shown in Brisbane time and UTC
   function tp(iso, tz) {
@@ -38,6 +42,13 @@
     var t = tp(iso, 'UTC');
     return (t.h < 10 ? '0' : '') + t.h + ':' + t.mi + ':' + t.s + ' UTC';
   }
+  // the certificate's times: 25/11/2026 1:31:32 PM, Brisbane time, the zone is named once at the top
+  function stamp(iso) {
+    if (!iso) return '';
+    var t = tp(iso, TZ), a = ampm(t.h);
+    return (t.d < 10 ? '0' : '') + t.d + '/' + (t.m < 10 ? '0' : '') + t.m + '/' + t.y + ' ' + a.h + ':' + t.mi + ':' + t.s + ' ' + a.a.toUpperCase();
+  }
+  function mobile(ua) { return /iPhone|iPad|Android|Mobile/.test(ua || ''); }
   function dmy(iso) {
     var t = tp(iso, TZ);
     return (t.d < 10 ? '0' : '') + t.d + '/' + (t.m < 10 ? '0' : '') + t.m + '/' + t.y;
@@ -99,6 +110,10 @@
       W: W, H: H,
       image: function (img, u, v, w, h) { var p = map(u, v + h); page.drawImage(img, { x: p.x, y: p.y, width: w, height: h, rotate: degrees(r) }); },
       text: function (t, u, vb, size, font, color) { var p = map(u, vb); page.drawText(t, { x: p.x, y: p.y, size: size, font: font, color: color, rotate: degrees(r) }); },
+      line: function (u1, v1, u2, v2, t, color) {
+        var a = map(u1, v1), b = map(u2, v2);
+        page.drawLine({ start: { x: a.x, y: a.y }, end: { x: b.x, y: b.y }, thickness: t, color: color, lineCap: ROUND });
+      },
       rect: function (u, v, w, h, o) {
         var p = map(u, v + h);
         page.drawRectangle({ x: p.x, y: p.y, width: w, height: h, rotate: degrees(r), color: o.fill, borderColor: o.border,
@@ -111,6 +126,30 @@
     var s = Math.min(w / img.width, h / img.height);
     return { w: img.width * s, h: img.height * s };
   }
+  // the certificate's pages have no turn, so geom draws on them as they are
+  var flat = geom;
+
+  /* the stamp, all inside the box: a rounded bracket down the left, Signed by on its top arm, the signature in the middle,
+     the signature ID on its bottom arm. u and v are the box's top left, down the page, as the field sits on screen.
+     label false leaves Signed by off, for initials */
+  function bracket(g, img, u, v, w, h, id, hb, hv, label) {
+    var ls = Math.max(3.4, Math.min(7.2, h * 0.2)), lw = Math.max(3.2, Math.min(6.6, h * 0.185));
+    var bw = Math.max(0.7, Math.min(1.9, h * 0.05)), r = Math.min(h * 0.2, 6.5);
+    var yt = v + ls * 0.62, yb = v + h - lw * 0.5, x0 = u + bw / 2;
+    var arm = Math.max(r + 1.2, Math.min(w * 0.17, (yb - yt) * 0.55));
+    var pts = [[x0 + arm, yt], [x0 + r, yt]], k, a;
+    for (k = 1; k <= 6; k++) { a = Math.PI / 2 * k / 6; pts.push([x0 + r - r * Math.sin(a), yt + r - r * Math.cos(a)]); }
+    pts.push([x0, yb - r]);
+    for (k = 1; k <= 6; k++) { a = Math.PI / 2 * k / 6; pts.push([x0 + r - r * Math.cos(a), yb - r + r * Math.sin(a)]); }
+    pts.push([x0 + arm, yb]);
+    for (k = 1; k < pts.length; k++) g.line(pts[k - 1][0], pts[k - 1][1], pts[k][0], pts[k][1], bw, BRACKET);
+    var tx = x0 + arm + bw + 0.8, room = Math.max(u + w - tx, 10);
+    if (label !== false) { var lab = 'Signed by:', s1 = fit(hb, lab, ls, room, 3); g.text(lab, tx, yt + s1 * 0.36, s1, hb, INKBLACK); }
+    if (id) { var s2 = fit(hv, id, lw, room, 3); g.text(clip(hv, id, s2, room), tx, yb + s2 * 0.36, s2, hv, INKBLACK); }
+    var top = yt + (label === false ? bw : ls * 0.55), bot = yb - lw * 0.55, sw = w - bw - 3.5;
+    var d = contain(img, sw, Math.max(bot - top, 4));
+    g.image(img, x0 + bw + 2.2, top + (bot - top - d.h) / 2, d.w, d.h);
+  }
 
   // ---------- one signed document: stamps, field values and the envelope ID on every page
   async function signDoc(bytes, docIndex, o) {
@@ -118,29 +157,17 @@
     var hv = await pdf.embedFont(StandardFonts.Helvetica), hb = await pdf.embedFont(StandardFonts.HelveticaBold);
     var clean = cleaner(hv);
     var sig = o.sig ? await pdf.embedPng(o.sig) : null, ini = o.init ? await pdf.embedPng(o.init) : null;
-    var signer = clean(o.env.signer.name), signedAt = o.signedAt, sid = o.env.signatureId || '';
+    var signedAt = o.signedAt, sid = String(o.env.signatureId || '').toUpperCase();
     var pages = pdf.getPages();
     pages.forEach(function (page, pi) {
       var g = geom(page);
-      var head = 'Envelope ID ' + o.env.id;
-      g.text(head, 14, 11, 6.5, hv, GREY);
+      g.text('Hub Sign Envelope ID: ' + o.env.id, 14, 11, 6.5, hv, GREY);
       o.fields.filter(function (f) { return f.doc === docIndex && f.page === pi; }).forEach(function (f) {
         var u = f.fx * g.W, v = f.fy * g.H, w = f.fw * g.W, h = f.fh * g.H, val = o.values[f.id];
         if (f.type === 'sign' && sig) {
-          // the stamp, all inside the field: a bar down the left, who signed at the top, the signature, then when and the signature ID
-          var room = Math.max(w, 70) - 6, lab = 'Signed by ' + signer, low = whenShort(signedAt) + '  ID ' + sid.slice(0, 8);
-          var ls = fit(hb, lab, Math.min(6, h * 0.2), room, 3.6), lw = fit(hv, low, Math.min(5.6, h * 0.18), room, 3.6);
-          g.rect(u, v, 1.1, h, { fill: INK });
-          g.text(clip(hb, lab, ls, room), u + 4, v + ls + 0.6, ls, hb, INK);
-          var d = contain(sig, w - 6, Math.max(h - ls - lw - 3.4, 4));
-          g.image(sig, u + 4, v + ls + 1.7 + (h - ls - lw - 3.4 - d.h) / 2, d.w, d.h);
-          g.text(clip(hv, low, lw, room), u + 4, v + h - 0.9, lw, hv, GREY);
+          bracket(g, sig, u, v, Math.max(w, 40), Math.max(h, 18), sid, hb, hv, true);
         } else if (f.type === 'initial' && (ini || sig)) {
-          var im = ini || sig, c = contain(im, w - 2, h - 5.5);
-          g.rect(u, v, 0.9, h, { fill: INK });
-          g.image(im, u + 3, v + (h - 5.5 - c.h) / 2, c.w, c.h);
-          var tag = 'ID ' + sid.slice(0, 6);
-          g.text(tag, u + 3, v + h - 0.8, fit(hv, tag, 4.6, w - 3, 3), hv, GREY);
+          bracket(g, ini || sig, u, v, Math.max(w, 24), Math.max(h, 14), sid.slice(0, 6), hb, hv, false);
         } else if (f.type === 'date' || f.type === 'name' || f.type === 'text') {
           var txt = clean(f.type === 'date' ? dmy(signedAt) : f.type === 'name' ? o.env.signer.name : (val || ''));
           if (!txt) return;
@@ -161,7 +188,7 @@
     return pdf.save();
   }
 
-  // ---------- the signing certificate, A4, as many pages as it takes
+  // ---------- the certificate of completion, A4, laid out the way DocuSign's is, as many pages as it takes
   async function certificate(o) {
     var pdf = await PDFDocument.create();
     var hv = await pdf.embedFont(StandardFonts.Helvetica), hb = await pdf.embedFont(StandardFonts.HelveticaBold);
@@ -170,14 +197,23 @@
     // the steps up to the moment it completed. Filing and emailing after that are in the server log, not here
     (o.events || []).some(function (e) { if (EVENT[e.what] && e.what !== 'stored') ev.push(e); return e.what === 'completed'; });
     var sig = o.sig ? await pdf.embedPng(o.sig) : null, ini = o.init ? await pdf.embedPng(o.init) : null;
-    var W = 595.28, H = 841.89, M = 44, page, y, n = 0;
+    var W = 595.28, H = 841.89, L = 26, R = W - 26, C = [L + 1, 208, 392], FS = 8.6, LH = 12.6, BOT = 46;
+    var page, y, n = 0, sid = String(env.signatureId || '').toUpperCase();
     function newPage() {
-      page = pdf.addPage([W, H]); n++; y = H - M;
-      page.drawText('Envelope ID ' + env.id, { x: M, y: H - 26, size: 7, font: hv, color: GREY });
-      page.drawText('Page ' + n, { x: W - M - hv.widthOfTextAtSize('Page ' + n, 7), y: H - 26, size: 7, font: hv, color: GREY });
+      page = pdf.addPage([W, H]); n++;
+      page.drawRectangle({ x: R - 101, y: H - 44, width: 12, height: 12, color: BRACKET });
+      page.drawText('H', { x: R - 98.2, y: H - 41.3, size: 9, font: hb, color: rgb(1, 1, 1) });
+      page.drawText('Hub Sign', { x: R - 85, y: H - 43, size: 15, font: hb, color: DARK });
+      if (n > 1) page.drawText('Envelope Id: ' + env.id + ', page ' + n, { x: L, y: H - 41, size: 7.5, font: hv, color: GREY });
+      y = H - 56;
     }
-    function need(h) { if (y - h < M + 24) newPage(); }
-    function text(t, x, size, font, color) { page.drawText(t, { x: x, y: y, size: size, font: font || hv, color: color || DARK }); }
+    function need(h) { if (y - h < BOT) newPage(); }
+    function put(t, x, font, size, color) { page.drawText(t, { x: x, y: y, size: size || FS, font: font || hv, color: color || DARK }); }
+    function cell(t, i, font, size, color) {
+      if (t == null || t === '') return;
+      var f = font || hv, z = size || FS, room = (i < 2 ? C[i + 1] : R) - C[i] - 6;
+      put(clip(f, clean(t), z, room), C[i], f, z, color);
+    }
     function wrap(t, size, font, maxW) {
       var words = clean(t).split(' '), lines = [], cur = '';
       words.forEach(function (w) {
@@ -187,105 +223,97 @@
       if (cur) lines.push(cur);
       return lines;
     }
-    function heading(t) {
-      need(30); y -= 6;
-      text(t.toUpperCase(), M, 8, hb, INK); y -= 5;
-      page.drawRectangle({ x: M, y: y, width: W - 2 * M, height: 0.6, color: RULE }); y -= 12;
+    function bar(titles, keep) {
+      need(18 + (keep || 2) * LH); y -= 7;
+      page.drawRectangle({ x: L, y: y - 16, width: R - L, height: 16, color: BAR });
+      titles.forEach(function (t, i) { if (t) page.drawText(t, { x: C[i], y: y - 11.6, size: 10.2, font: hb, color: INKBLACK }); });
+      y -= 16 + 11.2;
     }
-    function row(label, value, opts) {
-      opts = opts || {};
-      var font = opts.mono ? mono : hv, size = opts.mono ? 7.4 : 8.6, x2 = M + 150, maxW = W - M - x2;
-      var lines = opts.mono ? [String(value)] : wrap(value, size, font, maxW);
-      need(11 * lines.length + 2);
-      text(clean(label), M, 8.2, hv, GREY);
-      lines.forEach(function (l, i) { page.drawText(l, { x: x2, y: y - i * 10.8, size: size, font: font, color: DARK }); });
-      y -= 10.8 * lines.length + 2.6;
-    }
+    function row(cells, fonts) { need(LH); cells.forEach(function (t, i) { cell(t, i, fonts && fonts[i]); }); y -= LH; }
     function find(what) { for (var i = 0; i < ev.length; i++) if (ev[i].what === what) return ev[i]; return null; }
     function last(what) { for (var i = ev.length - 1; i >= 0; i--) if (ev[i].what === what) return ev[i]; return null; }
 
-    newPage();
-    page.drawText('Signing Certificate', { x: M, y: y - 14, size: 20, font: hb, color: DARK });
-    var done = last('completed') || last('signed');
+    var done = last('completed') || last('signed'), sentE = find('sent'), cr = find('created'), cs = find('consent');
+    var seen = find('viewed') || cs || find('code_ok'), signedE = last('signed') || done || {};
     var status = env.status === 'voided' ? 'Voided' : done ? 'Completed' : 'Not completed';
-    var sw = hb.widthOfTextAtSize(status, 9) + 18;
-    page.drawRectangle({ x: W - M - sw, y: y - 16, width: sw, height: 17, color: status === 'Completed' ? GOOD : GREY });
-    page.drawText(status, { x: W - M - sw + 9, y: y - 10.6, size: 9, font: hb, color: rgb(1, 1, 1) });
-    y -= 32;
-    wrap('A record of who signed, how they were checked, and the time of every step. Times are Brisbane time ' + TZNAME +
-      ', with UTC beside them, from the signing server clock.', 8.6, hv, W - 2 * M).forEach(function (l) { text(l, M, 8.6, hv, GREY); y -= 11.5; });
-
-    heading('Envelope');
-    row('Envelope ID', env.id, { mono: true });
-    row('Status', status);
     var pagesAll = 0; (env.docs || []).forEach(function (d) { pagesAll += d.pages || 0; });
-    row('Documents', (env.docs || []).length + ' documents, ' + pagesAll + ' pages');
-    row('Sent by', env.sender.name + (env.sender.email ? ', ' + env.sender.email : ''));
-    var cr = find('created'), se = find('sent');
-    if (cr) row('Created', when(cr.at) + '   ' + utc(cr.at));
-    if (se) row('Sent', when(se.at) + '   ' + utc(se.at));
-    if (done) row('Completed', when(done.at) + '   ' + utc(done.at));
+    var nSig = (o.fields || []).filter(function (f) { return f.type === 'sign'; }).length;
+    var nIni = (o.fields || []).filter(function (f) { return f.type === 'initial'; }).length;
+    var titles = (env.docs || []).map(function (d) { return String(d.name || '').replace(/\.pdf$/i, ''); }).join(', ');
 
-    heading('Signer');
-    row('Name', env.signer.name);
-    if (env.signer.email) row('Email', env.signer.email);
-    if (env.signer.mobile) row('Mobile', env.signer.mobile);
-    var ok = find('code_ok'), sg = last('signed') || done || {};
-    row('Identity check', ok ? 'Access code given to the signer separately, entered ' + when(ok.at) : 'None recorded');
-    row('IP address', sg.ip || 'Not recorded');
-    row('Device', device(sg.ua));
-    row('Signature ID', env.signatureId || '', { mono: true });
+    newPage();
+    bar(['Certificate Of Completion']);
+    row(['Envelope Id: ' + env.id, null, 'Status: ' + status]);
+    wrap('Subject: Please sign: ' + titles, FS, hv, C[2] - C[0] - 10).forEach(function (l) { need(LH); put(l, C[0]); y -= LH; });
+    row(['Document Pages: ' + pagesAll, 'Signatures: ' + nSig, 'Envelope Originator:']);
+    var certAt = { page: page, y: y };
+    row(['Certificate Pages:', 'Initials: ' + nIni, env.sender.name]);
+    row(['AutoNav: Enabled', null, env.sender.title || '']);
+    row(['Envelope Id Stamping: Enabled', null, env.sender.email || '']);
+    row(['Time Zone: UTC+10:00 Brisbane', null, cr && cr.ip ? 'IP Address: ' + cr.ip : null]);
+
+    bar(['Record Tracking']);
+    row(['Status: Original', 'Holder: ' + env.sender.name, 'Location: Hub Sign']);
+    need(LH); if (cr) put(stamp(cr.at), C[0] + 18); if (env.sender.email) put(clip(hv, clean(env.sender.email), FS, C[2] - C[1] - 26), C[1] + 18); y -= LH;
+
+    bar(['Signer Events', 'Signature', 'Timestamp'], 6);
+    var top = y, c1 = [env.signer.name];
+    if (env.signer.email) c1.push(env.signer.email);
+    if (env.signer.mobile) c1.push(env.signer.mobile);
+    c1 = c1.concat(wrap('Security Level: Link with a 6 digit access code', FS, hv, C[1] - C[0] - 10));
+    c1.forEach(function (t, i) { page.drawText(clip(hv, clean(t), FS, C[1] - C[0] - 8), { x: C[0], y: top - i * LH, size: FS, font: hv, color: DARK }); });
+    var c3 = [];
+    if (sentE) c3.push('Sent: ' + stamp(sentE.at));
+    if (seen) c3.push('Viewed: ' + stamp(seen.at));
+    if (signedE.at) c3.push('Signed: ' + stamp(signedE.at));
+    c3.forEach(function (t, i) { page.drawText(t, { x: C[2], y: top - i * LH, size: FS, font: hv, color: DARK }); });
+    var sy = top + 8.5;                                   // the stamp's top, level with the top of the first line
     if (sig) {
-      need(70);
-      text('Signature adopted', M, 8.2, hv, GREY);
-      var d = contain(sig, 150, 46);
-      page.drawRectangle({ x: M + 150, y: y - 52, width: 170, height: 56, color: SOFT, borderColor: RULE, borderWidth: 0.6 });
-      page.drawImage(sig, { x: M + 160, y: y - 48 + (46 - d.h) / 2, width: d.w, height: d.h });
-      if (ini) {
-        var di = contain(ini, 50, 30);
-        page.drawRectangle({ x: M + 330, y: y - 52, width: 70, height: 56, color: SOFT, borderColor: RULE, borderWidth: 0.6 });
-        page.drawImage(ini, { x: M + 340, y: y - 44 + (30 - di.h) / 2, width: di.w, height: di.h });
-        page.drawText('Initials', { x: M + 330, y: y - 62, size: 6.5, font: hv, color: GREY });
-      }
-      page.drawText('Adopted ' + (env.sigMethod === 'typed' ? 'by typing their name' : 'by drawing on screen'), { x: M + 150, y: y - 62, size: 6.5, font: hv, color: GREY });
-      y -= 70;
+      var g = flat(page);
+      bracket(g, sig, C[1], H - sy, 118, 40, sid, hb, hv, true);
+      if (ini) bracket(g, ini, C[1] + 124, H - sy, 46, 30, sid.slice(0, 6), hb, hv, false);
+      sy -= 46;
     }
+    var c2 = ['Signature Adoption: ' + (env.sigMethod === 'typed' ? 'Pre-selected Style' : 'Drawn on Device')];
+    if (signedE.ip) c2.push('Using IP Address: ' + signedE.ip);
+    if (signedE.ua) c2.push(mobile(signedE.ua) ? 'Signed using mobile' : 'Signed using ' + device(signedE.ua));
+    c2.forEach(function (t, i) { page.drawText(clip(hv, clean(t), FS, C[2] - C[1] - 8), { x: C[1], y: sy - 8.5 - i * LH, size: FS, font: hv, color: DARK }); });
+    y = Math.min(top - c1.length * LH, top - c3.length * LH, sy - 8.5 - c2.length * LH) - 4;
+    need(LH * 3);
+    put('Electronic Record and Signature Disclosure:', C[0], hb, FS - 0.2, INKBLACK); y -= LH;
+    if (cs) { put('Accepted: ' + stamp(cs.at), C[0] + 10); y -= LH; }
+    else { put('Not accepted', C[0] + 10); y -= LH; }
+    wrap(env.consentText || '', 7.8, hv, C[2] - C[0] - 20).forEach(function (l) { need(11); put(l, C[0] + 10, hv, 7.8, GREY); y -= 10.6; });
 
-    heading('Agreement to sign electronically');
-    var cs = find('consent');
-    row('Agreed', cs ? when(cs.at) + '   ' + utc(cs.at) : 'Not recorded');
-    row('What they agreed to', env.consentText || '');
+    bar(['Envelope Summary Events', 'Status', 'Timestamps'], 4);
+    if (sentE) row(['Envelope Sent', 'Fingerprinted', stamp(sentE.at)]);
+    if (seen) row(['Certified Delivered', 'Code Checked', stamp(seen.at)]);
+    if (signedE.at) row(['Signing Complete', 'Code Checked', stamp(signedE.at)]);
+    if (done && status === 'Completed') row(['Completed', 'Code Checked', stamp(done.at)]);
+    var vd = last('voided'); if (vd) row(['Voided', 'By sender', stamp(vd.at)]);
 
-    heading('Documents');
-    (env.docs || []).forEach(function (dct, i) {
-      row('Document ' + (i + 1), dct.name + ', ' + dct.pages + (dct.pages === 1 ? ' page' : ' pages'));
-      row('Fingerprint SHA 256', (dct.sha256 || '').slice(0, 32), { mono: true });
-      y += 4; row('', (dct.sha256 || '').slice(32), { mono: true });
+    bar(['Documents', 'Pages', 'Fingerprint SHA 256'], 2);
+    (env.docs || []).forEach(function (dct) {
+      need(LH * 2);
+      cell(dct.name, 0); cell(String(dct.pages), 1);
+      put((dct.sha256 || '').slice(0, 32), C[2], mono, 7.6); y -= LH - 2.6;
+      put((dct.sha256 || '').slice(32), C[2], mono, 7.6); y -= LH + 1;
     });
 
-    heading('Every step');
-    need(16);
-    var cx = [M, M + 150, M + 300, M + 368, M + 448];
-    ['Step', 'Brisbane time', 'UTC', 'IP address', 'Device'].forEach(function (h, i) { text(h, cx[i], 7.2, hb, GREY); });
-    y -= 12;
+    bar(['Envelope History', 'IP Address and Device', 'Timestamp'], 3);
     ev.forEach(function (e) {
-      need(13);
-      page.drawRectangle({ x: M, y: y - 3.5, width: W - 2 * M, height: 0.4, color: RULE });
-      text(clip(hv, EVENT[e.what] || clean(e.what), 7.6, 146), cx[0], 7.6, hv, DARK);
-      text(when(e.at), cx[1], 7.6);
-      text(utc(e.at), cx[2], 7.6);
-      text(clip(hv, clean(e.ip || ''), 7.6, 76), cx[3], 7.6);
-      text(clip(hv, e.ua ? device(e.ua) : clean(e.by || ''), 7.6, W - M - cx[4]), cx[4], 7.6);
-      y -= 12.4;
+      row([EVENT[e.what] || clean(e.what), e.ua ? (e.ip ? e.ip + ', ' : '') + device(e.ua) : (e.ip || clean(e.by || '')), stamp(e.at)]);
     });
 
-    need(36); y -= 8;
-    wrap('Made by ' + VERSION + ' for ' + env.sender.name + '. Each step above was written to the signing server log the moment it happened. ' +
-      'The fingerprint of each document is the SHA 256 of the PDF before it was signed, so any copy can be checked against it. ' +
-      'The signed copy carries the envelope ID on every page and a stamp on every signature.', 7.4, hv, W - 2 * M)
-      .forEach(function (l) { text(l, M, 7.4, hv, GREY); y -= 10; });
+    need(44); y -= 4;
+    page.drawRectangle({ x: L, y: y, width: R - L, height: 0.6, color: BAR }); y -= 12;
+    wrap('Made by ' + VERSION + ' for ' + env.sender.name + '. Each step was written to the signing server log the moment it happened, ' +
+      'with the time from the server clock. The fingerprint of each document is the SHA 256 of the PDF before it was signed, so any copy ' +
+      'can be checked against it. The signed copy carries the envelope ID on every page and a stamp on every signature.', 7.2, hv, R - L)
+      .forEach(function (l) { put(l, L, hv, 7.2, GREY); y -= 9.6; });
 
-    pdf.setTitle('Signing Certificate ' + env.id);
+    certAt.page.drawText(String(n), { x: C[0] + hv.widthOfTextAtSize('Certificate Pages: ', FS), y: certAt.y, size: FS, font: hv, color: DARK });
+    pdf.setTitle('Certificate Of Completion ' + env.id);
     pdf.setProducer(VERSION); pdf.setCreator(VERSION);
     if (done) { pdf.setCreationDate(new Date(done.at)); pdf.setModificationDate(new Date(done.at)); }
     return pdf.save();
@@ -325,5 +353,5 @@
   }
 
   return { seal: seal, signDoc: signDoc, certificate: certificate, merge: merge, sha256: sha256,
-    when: when, whenShort: whenShort, utc: utc, dmy: dmy, device: device, EVENT: EVENT, VERSION: VERSION };
+    when: when, whenShort: whenShort, utc: utc, dmy: dmy, stamp: stamp, device: device, EVENT: EVENT, VERSION: VERSION };
 });

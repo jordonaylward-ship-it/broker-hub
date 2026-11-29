@@ -146,7 +146,7 @@ small.tiny{font-size:12px;color:var(--mut)}
 var API = '';
 var $ = function (id) { return document.getElementById(id); };
 var P = (function () { var h = {}; location.hash.replace(/^#/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) h[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); }); return h; })();
-var S = { ip: '', s: '', env: null, pages: [], docs: [], sig: null, init: null, method: 'drawn', values: {}, done: {}, out: null };
+var S = { ip: '', s: '', env: null, pages: [], docs: [], sig: null, init: null, method: 'drawn', values: {}, done: {}, out: null, viewed: null };
 var UA = navigator.userAgent.slice(0, 300);
 
 function show(id) { ['vStart', 'vAgree', 'vDocs', 'vDone'].forEach(function (v) { $(v).classList.toggle('hide', v !== id); }); window.scrollTo(0, 0); }
@@ -261,7 +261,7 @@ function buildPages() {
     while (live < 3 && q.length) (function (it) {
       live++;
       call('page', { part: it.part }).then(function (r) { if (r.ok) it.img.src = 'data:image/jpeg;base64,' + r.b64; })
-        .catch(function () {}).then(function () { live--; loaded++; if (loaded === 1) call('viewed').catch(function () {}); pump(); });
+        .catch(function () {}).then(function () { live--; loaded++; if (loaded === 1) S.viewed = call('viewed').catch(function () {}); pump(); });
     })(q.shift());
   }
   pump();
@@ -388,8 +388,11 @@ function askFinish() {
 function finish() {
   $('confirm').classList.add('hide'); show('vDone');
   $('doneSpin').classList.remove('hide'); $('doneBody').classList.add('hide'); $('doneErr').classList.add('hide');
-  var signed = S.signedEnv ? Promise.resolve({ ok: true, env: S.signedEnv }) :
-    call('sign', { sig: b64(S.sig.bytes), init: S.init ? b64(S.init.bytes) : '', method: S.method, values: S.values });
+  // the server logs that the pages were seen before it logs the signing, so the certificate keeps the steps in order.
+  // On a slow line that call can still be on its way, so wait for it, 8 seconds at most
+  var seen = Promise.race([S.viewed || Promise.resolve(), new Promise(function (ok) { setTimeout(ok, 8000); })]);
+  var signed = S.signedEnv ? Promise.resolve({ ok: true, env: S.signedEnv }) : seen.then(function () {
+    return call('sign', { sig: b64(S.sig.bytes), init: S.init ? b64(S.init.bytes) : '', method: S.method, values: S.values }); });
   signed.then(function (r) {
     if (!r.ok) throw new Error(r.error);
     S.signedEnv = r.env;

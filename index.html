@@ -152,6 +152,7 @@ body.locked .shell{display:none}
 .nav-tab[data-tool=drive].on{background:#ff9e80;border-color:#ff9e80;color:#0a0c16}
 .nav-tab[data-tool=partners].on{background:#14b8a6;border-color:#14b8a6;color:#0a0c16}
 .nav-tab[data-tool=replydeck].on{background:#c8e86b;border-color:#c8e86b;color:#0a0c16}
+.nav-tab[data-tool=sign].on{background:#a5b4fc;border-color:#a5b4fc;color:#0a0c16}
 .nav-tab[data-tool=crm].on{background:#67e8f9;border-color:#67e8f9;color:#0a0c16}
 .nav-tab:hover{border-color:#3a4160}
 </style>
@@ -327,6 +328,7 @@ try{var am=localStorage.getItem('anthropic_model');if(am&&/fable/i.test(am))loca
       <button class="nav-tab" data-tool="dealers" data-label="Dealer Hub" title=""><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6-5.2-6-10a6 6 0 0 1 12 0c0 4.8-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg></span><span class="lbl">Dealer Hub</span></button>
       <button class="nav-tab" data-tool="partners" data-label="Partners" title=""><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15.5a5 5 0 0 1 5.5 4.5"/></svg></span><span class="lbl">Partners</span></button>
       <button class="nav-tab" data-tool="contacts" data-label="Contacts" title=""><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M8 17a4 4 0 0 1 8 0"/></svg></span><span class="lbl">Contacts</span></button>
+      <button class="nav-tab" data-tool="sign" data-label="Sign" title=""><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 4.5l4 4L10 18H6v-4z"/><path d="M3 21c2.5 0 3.5-1.6 5.2-1.6S11 21 13 21s3.4-1.6 5.6-1.6"/></svg></span><span class="lbl">Sign</span></button>
       <button class="nav-tab" data-tool="replydeck" data-label="ReplyDeck" title=""><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M13 7.5l-2.5 3.5H14l-2.5 3.5"/></svg></span><span class="lbl">ReplyDeck</span></button>
       <button class="nav-tab" data-tool="crm" data-label="CRM Note" title=""><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h8"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4z"/></svg></span><span class="lbl">CRM Note</span></button>
       
@@ -342,7 +344,7 @@ try{var am=localStorage.getItem('anthropic_model');if(am&&/fable/i.test(am))loca
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
-&lt;meta name=&quot;hub-private&quot; content=&quot;dashboard 89 f15619edf7f42982&quot;&gt;
+&lt;meta name=&quot;hub-private&quot; content=&quot;dashboard 90 f15619edf7f42982&quot;&gt;
 &lt;title&gt;Broker HUB · Dashboard&lt;/title&gt;
 &lt;style&gt;
 html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font:17px/1.4 -apple-system,BlinkMacSystemFont,&quot;SF Pro Text&quot;,&quot;Segoe UI&quot;,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -379,7 +381,7 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
    Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
-var T=&quot;dashboard&quot;,B=89,S=&quot;f15619edf7f42982&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
+var T=&quot;dashboard&quot;,B=90,S=&quot;f15619edf7f42982&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
 function $(i){return document.getElementById(i)}
 function chip(on){try{var d=top.document,o=d.getElementById(&quot;bootOverlay&quot;),b=d.getElementById(&quot;bootbar&quot;);if(o)o.classList.toggle(&quot;show&quot;,on);if(b)b.classList.toggle(&quot;show&quot;,on)}catch(e){}}
 var hadChip=false;try{var bo=top.document.getElementById(&quot;bootOverlay&quot;);hadChip=!!(bo&amp;&amp;bo.classList.contains(&quot;show&quot;))}catch(e){}
@@ -466,7 +468,7 @@ run();
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
-&lt;meta name=&quot;hub-private&quot; content=&quot;warranty 89 e0ad5712c15a00f7&quot;&gt;
+&lt;meta name=&quot;hub-private&quot; content=&quot;warranty 90 e0ad5712c15a00f7&quot;&gt;
 &lt;title&gt;Broker HUB · Warranty&lt;/title&gt;
 &lt;style&gt;
 html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font:17px/1.4 -apple-system,BlinkMacSystemFont,&quot;SF Pro Text&quot;,&quot;Segoe UI&quot;,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -503,7 +505,7 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
    Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
-var T=&quot;warranty&quot;,B=89,S=&quot;e0ad5712c15a00f7&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
+var T=&quot;warranty&quot;,B=90,S=&quot;e0ad5712c15a00f7&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
 function $(i){return document.getElementById(i)}
 function chip(on){try{var d=top.document,o=d.getElementById(&quot;bootOverlay&quot;),b=d.getElementById(&quot;bootbar&quot;);if(o)o.classList.toggle(&quot;show&quot;,on);if(b)b.classList.toggle(&quot;show&quot;,on)}catch(e){}}
 var hadChip=false;try{var bo=top.document.getElementById(&quot;bootOverlay&quot;);hadChip=!!(bo&amp;&amp;bo.classList.contains(&quot;show&quot;))}catch(e){}
@@ -590,7 +592,7 @@ run();
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
-&lt;meta name=&quot;hub-private&quot; content=&quot;insurance 89 9a40c3b6a2cd0948&quot;&gt;
+&lt;meta name=&quot;hub-private&quot; content=&quot;insurance 90 9a40c3b6a2cd0948&quot;&gt;
 &lt;title&gt;Broker HUB · Insurance&lt;/title&gt;
 &lt;style&gt;
 html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font:17px/1.4 -apple-system,BlinkMacSystemFont,&quot;SF Pro Text&quot;,&quot;Segoe UI&quot;,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -627,7 +629,7 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
    Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
-var T=&quot;insurance&quot;,B=89,S=&quot;9a40c3b6a2cd0948&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
+var T=&quot;insurance&quot;,B=90,S=&quot;9a40c3b6a2cd0948&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
 function $(i){return document.getElementById(i)}
 function chip(on){try{var d=top.document,o=d.getElementById(&quot;bootOverlay&quot;),b=d.getElementById(&quot;bootbar&quot;);if(o)o.classList.toggle(&quot;show&quot;,on);if(b)b.classList.toggle(&quot;show&quot;,on)}catch(e){}}
 var hadChip=false;try{var bo=top.document.getElementById(&quot;bootOverlay&quot;);hadChip=!!(bo&amp;&amp;bo.classList.contains(&quot;show&quot;))}catch(e){}
@@ -714,7 +716,7 @@ run();
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
-&lt;meta name=&quot;hub-private&quot; content=&quot;drive 89 4fb066f22e1fe634&quot;&gt;
+&lt;meta name=&quot;hub-private&quot; content=&quot;drive 90 4fb066f22e1fe634&quot;&gt;
 &lt;title&gt;Broker HUB · Drive Tracker&lt;/title&gt;
 &lt;style&gt;
 html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font:17px/1.4 -apple-system,BlinkMacSystemFont,&quot;SF Pro Text&quot;,&quot;Segoe UI&quot;,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -751,7 +753,7 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
    Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
-var T=&quot;drive&quot;,B=89,S=&quot;4fb066f22e1fe634&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
+var T=&quot;drive&quot;,B=90,S=&quot;4fb066f22e1fe634&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
 function $(i){return document.getElementById(i)}
 function chip(on){try{var d=top.document,o=d.getElementById(&quot;bootOverlay&quot;),b=d.getElementById(&quot;bootbar&quot;);if(o)o.classList.toggle(&quot;show&quot;,on);if(b)b.classList.toggle(&quot;show&quot;,on)}catch(e){}}
 var hadChip=false;try{var bo=top.document.getElementById(&quot;bootOverlay&quot;);hadChip=!!(bo&amp;&amp;bo.classList.contains(&quot;show&quot;))}catch(e){}
@@ -838,7 +840,7 @@ run();
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
-&lt;meta name=&quot;hub-private&quot; content=&quot;leadbot 89 ad36e1a6a56e757a&quot;&gt;
+&lt;meta name=&quot;hub-private&quot; content=&quot;leadbot 90 ad36e1a6a56e757a&quot;&gt;
 &lt;title&gt;Broker HUB · Lead Bot&lt;/title&gt;
 &lt;style&gt;
 html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font:17px/1.4 -apple-system,BlinkMacSystemFont,&quot;SF Pro Text&quot;,&quot;Segoe UI&quot;,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -875,7 +877,7 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
    Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
-var T=&quot;leadbot&quot;,B=89,S=&quot;ad36e1a6a56e757a&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
+var T=&quot;leadbot&quot;,B=90,S=&quot;ad36e1a6a56e757a&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
 function $(i){return document.getElementById(i)}
 function chip(on){try{var d=top.document,o=d.getElementById(&quot;bootOverlay&quot;),b=d.getElementById(&quot;bootbar&quot;);if(o)o.classList.toggle(&quot;show&quot;,on);if(b)b.classList.toggle(&quot;show&quot;,on)}catch(e){}}
 var hadChip=false;try{var bo=top.document.getElementById(&quot;bootOverlay&quot;);hadChip=!!(bo&amp;&amp;bo.classList.contains(&quot;show&quot;))}catch(e){}
@@ -1526,7 +1528,7 @@ document.addEventListener('DOMContentLoaded',init);
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
-&lt;meta name=&quot;hub-private&quot; content=&quot;partners 89 51ca2acbe943cf39&quot;&gt;
+&lt;meta name=&quot;hub-private&quot; content=&quot;partners 90 51ca2acbe943cf39&quot;&gt;
 &lt;title&gt;Broker HUB · Partners&lt;/title&gt;
 &lt;style&gt;
 html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font:17px/1.4 -apple-system,BlinkMacSystemFont,&quot;SF Pro Text&quot;,&quot;Segoe UI&quot;,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -1563,7 +1565,7 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
    Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
-var T=&quot;partners&quot;,B=89,S=&quot;51ca2acbe943cf39&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
+var T=&quot;partners&quot;,B=90,S=&quot;51ca2acbe943cf39&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
 function $(i){return document.getElementById(i)}
 function chip(on){try{var d=top.document,o=d.getElementById(&quot;bootOverlay&quot;),b=d.getElementById(&quot;bootbar&quot;);if(o)o.classList.toggle(&quot;show&quot;,on);if(b)b.classList.toggle(&quot;show&quot;,on)}catch(e){}}
 var hadChip=false;try{var bo=top.document.getElementById(&quot;bootOverlay&quot;);hadChip=!!(bo&amp;&amp;bo.classList.contains(&quot;show&quot;))}catch(e){}
@@ -7412,7 +7414,7 @@ ReactDOM.render(&lt;App/&gt;,document.getElementById(&quot;root&quot;));
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
-&lt;meta name=&quot;hub-private&quot; content=&quot;lender 89 f70246de90f4b952&quot;&gt;
+&lt;meta name=&quot;hub-private&quot; content=&quot;lender 90 f70246de90f4b952&quot;&gt;
 &lt;title&gt;Broker HUB · Lender Matcher&lt;/title&gt;
 &lt;style&gt;
 html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font:17px/1.4 -apple-system,BlinkMacSystemFont,&quot;SF Pro Text&quot;,&quot;Segoe UI&quot;,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -7449,7 +7451,7 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
    Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
-var T=&quot;lender&quot;,B=89,S=&quot;f70246de90f4b952&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
+var T=&quot;lender&quot;,B=90,S=&quot;f70246de90f4b952&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
 function $(i){return document.getElementById(i)}
 function chip(on){try{var d=top.document,o=d.getElementById(&quot;bootOverlay&quot;),b=d.getElementById(&quot;bootbar&quot;);if(o)o.classList.toggle(&quot;show&quot;,on);if(b)b.classList.toggle(&quot;show&quot;,on)}catch(e){}}
 var hadChip=false;try{var bo=top.document.getElementById(&quot;bootOverlay&quot;);hadChip=!!(bo&amp;&amp;bo.classList.contains(&quot;show&quot;))}catch(e){}
@@ -7536,7 +7538,7 @@ run();
 &lt;head&gt;
 &lt;meta charset=&quot;utf-8&quot;&gt;
 &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
-&lt;meta name=&quot;hub-private&quot; content=&quot;serviceability 89 04cd9ccaeab8dd1f&quot;&gt;
+&lt;meta name=&quot;hub-private&quot; content=&quot;serviceability 90 04cd9ccaeab8dd1f&quot;&gt;
 &lt;title&gt;Broker HUB · Serviceability&lt;/title&gt;
 &lt;style&gt;
 html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font:17px/1.4 -apple-system,BlinkMacSystemFont,&quot;SF Pro Text&quot;,&quot;Segoe UI&quot;,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -7573,7 +7575,7 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
    Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
-var T=&quot;serviceability&quot;,B=89,S=&quot;04cd9ccaeab8dd1f&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
+var T=&quot;serviceability&quot;,B=90,S=&quot;04cd9ccaeab8dd1f&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
 function $(i){return document.getElementById(i)}
 function chip(on){try{var d=top.document,o=d.getElementById(&quot;bootOverlay&quot;),b=d.getElementById(&quot;bootbar&quot;);if(o)o.classList.toggle(&quot;show&quot;,on);if(b)b.classList.toggle(&quot;show&quot;,on)}catch(e){}}
 var hadChip=false;try{var bo=top.document.getElementById(&quot;bootOverlay&quot;);hadChip=!!(bo&amp;&amp;bo.classList.contains(&quot;show&quot;))}catch(e){}
@@ -10118,6 +10120,130 @@ window.HC={sent:function(){return sentRows().map(function(r){var w=sentWhat(r);r
 &lt;/body&gt;
 &lt;/html&gt;
 "></iframe></template>
+    <template id="tpl-sign"><iframe id="frame-sign" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1,viewport-fit=cover&quot;&gt;
+&lt;meta name=&quot;hub-private&quot; content=&quot;sign 90 070b521684e91097&quot;&gt;
+&lt;title&gt;Broker HUB · Sign&lt;/title&gt;
+&lt;style&gt;
+html,body{height:100%;margin:0;background:#000;color:#f5f5f7;font:17px/1.4 -apple-system,BlinkMacSystemFont,&quot;SF Pro Text&quot;,&quot;Segoe UI&quot;,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.pv{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+.pv[hidden]{display:none}
+.card{width:100%;max-width:330px;text-align:center}
+.ico{display:block;width:46px;height:46px;margin:0 auto 20px;color:#8e8e93}
+h1{font-size:26px;font-weight:600;letter-spacing:-.015em;margin:0 0 8px}
+p{margin:0 0 26px;color:#98989f}
+button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap-highlight-color:transparent;box-sizing:border-box}
+.go{display:block;width:100%;padding:14px 16px;background:#0a84ff;color:#fff;font-weight:600}
+.go:active{opacity:.8}
+.alt{display:block;width:100%;margin-top:10px;padding:12px 16px;background:transparent;color:#0a84ff}
+.alt[hidden]{display:none}
+.msg{min-height:22px;margin-top:14px;color:#ff9f0a;font-size:14px}
+.file{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;pv&quot; id=&quot;pv&quot; hidden data-private=&quot;sign&quot;&gt;
+&lt;div class=&quot;card&quot;&gt;
+&lt;svg class=&quot;ico&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot; aria-hidden=&quot;true&quot;&gt;&lt;rect x=&quot;4.5&quot; y=&quot;10.5&quot; width=&quot;15&quot; height=&quot;10&quot; rx=&quot;2.5&quot;/&gt;&lt;path d=&quot;M8 10.5V7.5a4 4 0 0 1 8 0v3&quot;/&gt;&lt;/svg&gt;
+&lt;h1&gt;Sign&lt;/h1&gt;
+&lt;p id=&quot;pvS&quot;&gt;&lt;/p&gt;
+&lt;label class=&quot;go&quot; id=&quot;pvGo&quot; for=&quot;pvF&quot;&gt;Load private file&lt;/label&gt;
+&lt;button class=&quot;alt&quot; id=&quot;pvOld&quot; type=&quot;button&quot; hidden&gt;Open the one on this device&lt;/button&gt;
+&lt;div class=&quot;msg&quot; id=&quot;pvM&quot; role=&quot;status&quot;&gt;&lt;/div&gt;
+&lt;input class=&quot;file&quot; type=&quot;file&quot; id=&quot;pvF&quot; tabindex=&quot;-1&quot; aria-hidden=&quot;true&quot;&gt;
+&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+/* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
+   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
+   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   project before you build. kit: lock.py and private_stub.html */
+(function(){
+var T=&quot;sign&quot;,B=90,S=&quot;070b521684e91097&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
+function $(i){return document.getElementById(i)}
+function chip(on){try{var d=top.document,o=d.getElementById(&quot;bootOverlay&quot;),b=d.getElementById(&quot;bootbar&quot;);if(o)o.classList.toggle(&quot;show&quot;,on);if(b)b.classList.toggle(&quot;show&quot;,on)}catch(e){}}
+var hadChip=false;try{var bo=top.document.getElementById(&quot;bootOverlay&quot;);hadChip=!!(bo&amp;&amp;bo.classList.contains(&quot;show&quot;))}catch(e){}
+function put(page){
+  try{delete window.__hubPrivateRun}catch(e){}
+  if(hadChip)chip(true);
+  document.open();
+  if(hadChip){window.addEventListener(&quot;load&quot;,function(){chip(false)});setTimeout(function(){chip(false)},9000)}
+  document.write(page);
+  document.close();
+}
+function size(){   /* a desktop draws the whole hub small, by the zoom in Settings. Draw this card at its true size */
+  try{if(!window.matchMedia(&quot;(hover:hover) and (pointer:fine)&quot;).matches)return;
+    var z=65;try{z=parseInt((JSON.parse(localStorage.getItem(&quot;hub_settings_v1&quot;))||{}).zoom)||65}catch(e){}
+    z=Math.min(110,Math.max(50,z));document.querySelector(&quot;.card&quot;).style.zoom=(100/z).toFixed(3)}catch(e){}
+}
+function card(kind,rec){
+  size();
+  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
+  $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
+  $(&quot;pv&quot;).hidden=false;
+}
+function open(cb){
+  var r;try{r=indexedDB.open(DB,1)}catch(e){return cb(null)}
+  r.onupgradeneeded=function(){try{r.result.createObjectStore(ST)}catch(e){}};
+  r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)};r.onblocked=function(){cb(null)};
+}
+function decide(rec){
+  if(!rec||typeof rec.page!==&quot;string&quot;||!rec.page)return card(&quot;none&quot;);
+  if(String(rec.sha||&quot;&quot;).slice(0,16)===S||(+rec.build||0)&gt;=B)return put(rec.page);
+  card(&quot;old&quot;,rec);
+}
+function run(){
+  var mem=null;try{mem=top.__hubPrivate&amp;&amp;top.__hubPrivate[T]}catch(e){}
+  if(mem)return decide(mem);
+  open(function(db){
+    if(!db)return card(&quot;none&quot;);
+    var q;try{q=db.transaction(ST).objectStore(ST).get(T)}catch(e){return card(&quot;none&quot;)}
+    q.onsuccess=function(){decide(q.result||null)};q.onerror=function(){card(&quot;none&quot;)};
+  });
+}
+function save(o,names,cb){
+  var said=false;function fin(v){if(!said){said=true;cb(v)}}
+  open(function(db){
+    if(!db)return fin(false);
+    var tx,st;try{tx=db.transaction(ST,&quot;readwrite&quot;);st=tx.objectStore(ST);
+      names.forEach(function(k){st.put({page:o.tools[k].page,sha:String(o.tools[k].sha||&quot;&quot;),build:+o.build||0,at:Date.now()},k)})}catch(e){return fin(false)}
+    tx.oncomplete=function(){fin(true)};tx.onerror=tx.onabort=function(){fin(false)};
+  });
+}
+function load(file){
+  var m=$(&quot;pvM&quot;);m.textContent=&quot;Loading&quot;;
+  var rd=new FileReader();
+  rd.onerror=function(){m.textContent=&quot;Could not read that file&quot;};
+  rd.onload=function(){
+    var o=null;try{o=JSON.parse(rd.result)}catch(e){}
+    var names=o&amp;&amp;o.kind===&quot;hub-private&quot;&amp;&amp;o.tools&amp;&amp;typeof o.tools===&quot;object&quot;?Object.keys(o.tools).filter(function(k){var t=o.tools[k];return t&amp;&amp;typeof t.page===&quot;string&quot;&amp;&amp;t.page}):[];
+    if(!names.length){m.textContent=&quot;That is not the Hub private file&quot;;return}
+    save(o,names,function(ok){
+      if(ok){try{top.location.reload()}catch(e){location.reload()}return}
+      try{
+        var mem=top.__hubPrivate=top.__hubPrivate||{};
+        names.forEach(function(k){mem[k]={page:o.tools[k].page,sha:String(o.tools[k].sha||&quot;&quot;),build:+o.build||0}});
+        var fs=top.document.querySelectorAll(&quot;iframe&quot;);
+        for(var i=0;i&lt;fs.length;i++){try{var w=fs[i].contentWindow;if(w&amp;&amp;w!==window&amp;&amp;w.__hubPrivateRun&amp;&amp;w.document.getElementById(&quot;pv&quot;))w.__hubPrivateRun()}catch(e){}}
+        run();
+      }catch(e){m.textContent=&quot;This browser would not keep it&quot;}
+    });
+  };
+  rd.readAsText(file);
+}
+$(&quot;pvGo&quot;).onclick=function(){$(&quot;pvM&quot;).textContent=&quot;&quot;};
+$(&quot;pvF&quot;).onchange=function(){var f=this.files&amp;&amp;this.files[0];this.value=&quot;&quot;;if(f)load(f)};
+window.__hubPrivateRun=run;
+run();
+})();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe></template>
     
     <iframe id="frame-settings" srcdoc="&lt;!DOCTYPE html&gt;
 &lt;html lang=&quot;en&quot;&gt;
@@ -10965,7 +11091,7 @@ window.hubLock = lock;
   // ═══ LAZY TOOL BOOT ═══
   // Call Script / Lender / Serviceability live in inert <template> tags so their
   // CDN payloads (Babel, React, pdf.js, tesseract, xlsx) only download on first open.
-  var TOOL_LABELS={closer:"Call Script",lender:"Lender Matcher",serviceability:"Serviceability Calculator",tradeup:"Trade-up Calc",warranty:"Warranty Matcher",insurance:"Insurance Quote",replydeck:"ReplyDeck",crm:"CRM Note",drive:"Drive Tracker",leadbot:"Lead Bot",dealers:"Dealer Hub",partners:"Partner Manager",contacts:"Contacts"};
+  var TOOL_LABELS={closer:"Call Script",lender:"Lender Matcher",serviceability:"Serviceability Calculator",tradeup:"Trade-up Calc",warranty:"Warranty Matcher",insurance:"Insurance Quote",replydeck:"ReplyDeck",crm:"CRM Note",drive:"Drive Tracker",leadbot:"Lead Bot",dealers:"Dealer Hub",partners:"Partner Manager",contacts:"Contacts",sign:"Sign"};
   function setBoot(on,label){
     var ov=document.getElementById("bootOverlay"),bb=document.getElementById("bootbar"),lb=document.getElementById("bootLabel");
     if(lb&&label)lb.textContent="Loading "+label+"…";
@@ -11052,7 +11178,7 @@ window.hubLock = lock;
   var tabs = Array.prototype.slice.call(document.querySelectorAll('.nav-tabs .nav-tab'));
   if(!tabs.length) return;
   var USE_KEY = 'hub_tool_use_v1';
-  var SHORT = {dashboard:'Dashboard',closer:'Script',lender:'Lenders',serviceability:'Service',tradeup:'Trade-up',warranty:'Warranty',insurance:'Insurance',drive:'Drive',leadbot:'Lead Bot',dealers:'Dealers',partners:'Partners',replydeck:'Replies',crm:'CRM',contacts:'Contacts',settings:'Settings'};
+  var SHORT = {dashboard:'Dashboard',closer:'Script',lender:'Lenders',serviceability:'Service',tradeup:'Trade-up',warranty:'Warranty',insurance:'Insurance',drive:'Drive',leadbot:'Lead Bot',dealers:'Dealers',partners:'Partners',replydeck:'Replies',crm:'CRM',contacts:'Contacts',sign:'Sign',settings:'Settings'};
   var DEFAULT = ['dashboard','closer','partners','replydeck'];
   function uses(){ try{ return JSON.parse(localStorage.getItem(USE_KEY)) || {}; }catch(e){ return {}; } }
   function bump(t){ var u = uses(); u[t] = (u[t] || 0) + 1; try{ localStorage.setItem(USE_KEY, JSON.stringify(u)); }catch(e){} }

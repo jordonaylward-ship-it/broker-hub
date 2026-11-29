@@ -201,9 +201,10 @@
     var page, y, n = 0, sid = String(env.signatureId || '').toUpperCase();
     function newPage() {
       page = pdf.addPage([W, H]); n++;
-      page.drawRectangle({ x: R - 101, y: H - 44, width: 12, height: 12, color: BRACKET });
-      page.drawText('H', { x: R - 98.2, y: H - 41.3, size: 9, font: hb, color: rgb(1, 1, 1) });
-      page.drawText('Hub Sign', { x: R - 85, y: H - 43, size: 15, font: hb, color: DARK });
+      // the mark: the stamp's bracket, then the name
+      var mw = hb.widthOfTextAtSize('Hub Sign', 15);
+      page.drawSvgPath('M 9 0 L 4 0 Q 0 0 0 4 L 0 13 Q 0 17 4 17 L 9 17', { x: R - mw - 16, y: H - 29.5, borderColor: BRACKET, borderWidth: 2.6, borderLineCap: ROUND });
+      page.drawText('Hub Sign', { x: R - mw, y: H - 43, size: 15, font: hb, color: DARK });
       if (n > 1) page.drawText('Envelope Id: ' + env.id + ', page ' + n, { x: L, y: H - 41, size: 7.5, font: hv, color: GREY });
       y = H - 56;
     }

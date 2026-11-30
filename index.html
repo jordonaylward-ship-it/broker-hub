@@ -8338,12 +8338,15 @@ function okEmail(e){e=String(e||'').trim();return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.t
    So no opt out line in any of them, by his call. The email stops at Speak soon because his mail app signs it.
    His words, 19 Nov 2026, after his first test burst landed on his own phone: &quot;The wording is all clumped together?
    Its hard to read&quot;. So from build 80 a text is laid out the way his intro text and his email already are: the
-   hello on a line of its own, then a thought to a paragraph with a clear line between. The words are still his
-   from 18 Nov, not one of them changed. */
+   hello on a line of its own, then a thought to a paragraph with a clear line between. The words were still his
+   from 18 Nov until build 94.
+   30 Nov 2026: a check in burst to about 40 clients got no replies. He was told to say how they know him and ask one
+   yes or no question, and said: &quot;No update my tenmplates for me please moving forward.&quot; So from build 94 each one
+   says who he is and how they met, then asks one yes or no question. Still no opt out line, by his call. */
 function defTpl(){return [
-  {id:'t1',ch:'text',name:'Check in',body:&quot;Hey {First name},\n\nIt's Jordy from Ausloans. Hope you're going well!\n\nJust checking in to see if you need a car at the moment, or if a friend or family member does.\n\nIf not, all good, just let me know either way.&quot;},
-  {id:'t2',ch:'text',name:'Still looking',body:&quot;Hey {First name},\n\nJordy from Ausloans here. It's been a while so I thought I'd reach out.\n\nAre you still looking for a car, or do you know a friend or family member who is?\n\nIf not, all good, just let me know either way.&quot;},
-  {id:'e1',ch:'email',name:'Check in',subject:'Checking in',body:&quot;Hey {First name},\n\nHope you're going well!\n\nJust checking in to see if you need a car at the moment, or if a friend or family member does.\n\nIf not, all good, just let me know either way.\n\nSpeak soon&quot;}
+  {id:'t1',ch:'text',name:'Check in',body:&quot;Hey {First name},\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nAre you or anyone you know after a car?\n\nA quick yes or no is all good.&quot;},
+  {id:'t2',ch:'text',name:'Still looking',body:&quot;Hey {First name},\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nStill after a car?\n\nA quick yes or no is all good.&quot;},
+  {id:'e1',ch:'email',name:'Check in',subject:'Checking in',body:&quot;Hey {First name},\n\nHope you're going well!\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nAre you or anyone you know after a car? A quick yes or no is all good.\n\nSpeak soon&quot;}
 ]}
 /* the three messages build 77 shipped with. A device that still holds one of them word for word gets the new words.
    One he has changed in any way is his, and is left alone */
@@ -8355,6 +8358,11 @@ var TPL77={t1:&quot;Hi {First name}, it's Jordy from Ausloans. Just checking in 
 var TPL78={t1:&quot;Hey {First name}, it's Jordy from Ausloans. Hope you're going well! Just checking in to see if you need a car at the moment, or if a friend or family member does. If not, all good, just let me know either way.&quot;,
   t2:&quot;Hey {First name}, Jordy from Ausloans here. It's been a while so I thought I'd reach out. Are you still looking for a car, or do you know a friend or family member who is? If not, all good, just let me know either way.&quot;};
 /* the messages a device holds, with any that are still an old built in one word for word brought up to date */
+/* build 94, on his word of 30 Nov: the three built in messages take the new words once on every device, even one
+   he had changed, since he asked for his messages to be updated. The mark tplRev keeps it to once, so anything he
+   changes after that is his. A message he made himself is never touched */
+var TPL_REV=94;
+function tplNov30(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;t.ch===now[t.id].ch)t.body=now[t.id].body});return l}
 function tplFresh(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;typeof t.body==='string'&amp;&amp;(t.body===TPL77[t.id]||t.body===TPL78[t.id]))t.body=now[t.id].body});return l}
 function loadS(){
   var d={v:1,tags:BASE_TAGS.slice(),tpl:null,after:'Three Months',view:'follow',sort:'recent',backupAt:0,changedAt:0,qtpl:{'sms:text':'t2'}};
@@ -8363,6 +8371,7 @@ function loadS(){
   BASE_TAGS.forEach(function(t){if(d.tags.indexOf(t)&lt;0)d.tags.push(t)});
   if(!Array.isArray(d.tpl)||!d.tpl.length)d.tpl=defTpl();
   else tplFresh(d.tpl);
+  if((+d.tplRev||0)&lt;TPL_REV){tplNov30(d.tpl);d.tplRev=TPL_REV;d.tplMoved=1}
   if(!d.qtpl||typeof d.qtpl!=='object')d.qtpl={};
   if(d.after&amp;&amp;!TM[d.after])d.after='';
   /* won: application number -&gt; [the contact it became, when]. Kept four months, far longer than the box tells of a lead */
@@ -8372,6 +8381,7 @@ function loadS(){
 }
 var S=loadS();
 function saveS(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(S.tplMoved){delete S.tplMoved;saveS()}   /* the new words kept at once, so a change of his after them sticks */
 function ensureTag(t){if(t&amp;&amp;S.tags.indexOf(t)&lt;0){S.tags.push(t);saveS()}}
 function tagRank(t){var i=BOOKS.indexOf(t);if(i&gt;=0)return i;if(t===SMSR)return 10;if(t===SMSS)return 11;if(t==='Approved')return 12;if(TM[t])return 20+TM[t];if(t===DNC)return 9999;return 100+S.tags.indexOf(t)}
 function tagList(){return S.tags.slice().sort(function(a,b){return tagRank(a)-tagRank(b)})}

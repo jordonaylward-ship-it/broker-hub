@@ -183,8 +183,8 @@
           bracket(g, sig, u, v, Math.max(w, 40), Math.max(h, 18), sid, hb, hv, true);
         } else if (f.type === 'initial' && (ini || sig)) {
           bracket(g, ini || sig, u, v, Math.max(w, 24), Math.max(h, 14), sid.slice(0, 6), hb, hv, false);
-        } else if (f.type === 'date' || f.type === 'name' || f.type === 'text') {
-          var txt = clean(f.type === 'date' ? dmy(who.at || signedAt) : f.type === 'name' ? who.name : (val || ''));
+        } else if (f.type === 'date' || f.type === 'name' || f.type === 'text' || f.type === 'email') {
+          var txt = clean(f.type === 'date' ? dmy(who.at || signedAt) : f.type === 'name' ? who.name : f.type === 'email' ? (val || who.email || '') : (val || ''));
           if (!txt) return;
           var sz = fit(hv, txt, Math.min(10, h * 0.72), w - 2, 5);
           g.text(txt, u + 1, v + h / 2 + sz * 0.35, sz, hv, DARK);

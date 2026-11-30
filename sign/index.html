@@ -144,6 +144,7 @@ small.tiny{font-size:12px;color:var(--mut)}
   <div class="in">
     <b id="textTitle"></b>
     <input class="box" id="textIn" style="margin-top:12px" maxlength="300">
+    <div class="msg" id="textMsg"></div>
     <div class="row"><button class="btn ghost" id="textBack">Go back</button><button class="btn" id="textUse">Save</button></div>
   </div>
 </div>
@@ -186,9 +187,12 @@ function ipLookup() {
 function b64(u8) { var s = '', i; for (i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
 function unb64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 function first(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
-function waitText(names) {
-  var w = (names || []).filter(Boolean);
-  return w.length ? 'Once ' + w.join(' and ') + ' signs too, you will both get the signed copy by email.' : 'The signed copy is on its way by email.';
+function okMail(m) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m); }
+// what happens to their copy: by email when Jordy gave one, otherwise he has it for them
+function waitText(names, mailed, from) {
+  var w = (names || []).filter(Boolean), once = w.length ? 'Once ' + w.join(' and ') + ' signs too, ' : '';
+  if (mailed === false) return (once ? once + 'ask ' : 'Ask ') + (first(from) || 'the sender') + ' for your signed copy.';
+  return once ? once + 'the signed copy comes to you by email.' : 'The signed copy is on its way by email.';
 }
 // the one signing on this page: one of one, or one of two with boxes of their own
 function mine(f) { return (f.who || 1) === S.me; }
@@ -200,8 +204,8 @@ function start() {
   .catch(function () { throw new Error('Signing is not switched on yet'); })
   .then(function () { return call('open'); }).then(function (r) {
     if (!r.ok) return stop('Can\'t open these documents', r.error);
-    if (r.status === 'signed' || r.status === 'completed') return stop('Already signed', 'These documents were signed. Your copy was sent to you.');
-    if (r.mine === 'signed') return stop('You have signed', waitText(r.waitingFor));
+    if (r.status === 'signed' || r.status === 'completed') return stop('Already signed', 'These documents were signed. ' + (r.mailed === false ? 'Ask ' + (first(r.from) || 'the sender') + ' if you need a copy.' : 'Your copy was sent to you.'));
+    if (r.mine === 'signed') return stop('You have signed', waitText(r.waitingFor, r.mailed !== false, r.from));
     $('startSpin').classList.add('hide'); $('startBody').classList.remove('hide');
     $('fromLine').textContent = r.from + (r.title ? ', ' + r.title : '');
     $('topName').textContent = r.from; $('topSub').textContent = r.title || '';
@@ -255,7 +259,7 @@ function prefetchDocs() {
 
 // ---------- 3. the pages, with a box over every place to sign
 function fieldsOn(doc, page) { return S.env.fields.filter(function (f) { return f.doc === doc && f.page === page && mine(f); }); }
-function needs(f) { return f.type === 'sign' || f.type === 'initial' || (f.type === 'text' && f.required) || (f.type === 'check' && f.required); }
+function needs(f) { return f.type === 'sign' || f.type === 'initial' || (f.type === 'text' && f.required) || (f.type === 'check' && f.required) || (f.type === 'email' && f.required && !S.who.email); }
 function buildPages() {
   var box = $('pages'); box.innerHTML = '';
   var lastDoc = -1, imgs = [];
@@ -269,12 +273,12 @@ function buildPages() {
       var el = document.createElement('div'); el.className = 'f'; el.id = 'f_' + f.id;
       el.style.left = (f.fx * 100) + '%'; el.style.top = (f.fy * 100) + '%'; el.style.width = (f.fw * 100) + '%'; el.style.height = (f.fh * 100) + '%';
       if (!f.required && (f.type === 'text' || f.type === 'check')) el.classList.add('opt');
-      if (f.type === 'date' || f.type === 'name') {
+      if (f.type === 'date' || f.type === 'name' || (f.type === 'email' && S.who.email)) {
         el.classList.add('done', 'auto');
         var tx = document.createElement('span'); tx.className = 'tx';
-        tx.textContent = f.type === 'date' ? today() : S.who.name; el.appendChild(tx);
+        tx.textContent = f.type === 'date' ? today() : f.type === 'email' ? S.who.email : S.who.name; el.appendChild(tx);
       } else {
-        el.textContent = f.type === 'sign' ? 'Sign' : f.type === 'initial' ? 'Initial' : f.type === 'text' ? (f.label || 'Type') : '';
+        el.textContent = f.type === 'sign' ? 'Sign' : f.type === 'initial' ? 'Initial' : f.type === 'email' ? 'Email' : f.type === 'text' ? (f.label || 'Type') : '';
         el.addEventListener('click', function () { tap(f, el); });
       }
       pg.appendChild(el);
@@ -308,10 +312,13 @@ function tap(f, el) {
     if (!have) return openSheet(f.type, function () { tap(f, el); });
     el.textContent = ''; var im = document.createElement('img'); im.src = have.url; el.appendChild(im);
     el.classList.add('done'); S.done[f.id] = 1;
-  } else if (f.type === 'text') {
-    $('textTitle').textContent = f.label || 'Type here';
-    $('textIn').value = S.values[f.id] || '';
-    $('textSheet').classList.remove('hide'); $('textIn').focus();
+  } else if (f.type === 'text' || f.type === 'email') {
+    var em = f.type === 'email', ti = $('textIn');
+    $('textTitle').textContent = em ? 'Your email' : f.label || 'Type here';
+    ti.type = em ? 'email' : 'text'; ti.setAttribute('inputmode', em ? 'email' : 'text'); ti.setAttribute('autocomplete', em ? 'email' : 'off');
+    $('textMsg').textContent = '';
+    ti.value = S.values[f.id] || '';
+    $('textSheet').classList.remove('hide'); ti.focus();
     S.textFor = { f: f, el: el };
     return;
   } else if (f.type === 'check') {
@@ -323,12 +330,13 @@ function tap(f, el) {
   count();
 }
 function saveText() {
-  var f = S.textFor.f, el = S.textFor.el;
-  S.values[f.id] = $('textIn').value.trim().slice(0, 300);
+  var f = S.textFor.f, el = S.textFor.el, v = $('textIn').value.trim().slice(0, f.type === 'email' ? 120 : 300);
+  if (f.type === 'email' && v && !okMail(v)) { $('textMsg').textContent = 'That email does not look right'; return; }
+  S.values[f.id] = v;
   $('textSheet').classList.add('hide');
   el.textContent = '';
   if (S.values[f.id]) { var t = document.createElement('span'); t.className = 'tx'; t.textContent = S.values[f.id]; el.appendChild(t); S.done[f.id] = 1; el.classList.add('done'); }
-  else { delete S.done[f.id]; el.classList.remove('done'); el.textContent = f.label || 'Type'; }
+  else { delete S.done[f.id]; el.classList.remove('done'); el.textContent = f.type === 'email' ? 'Email' : f.label || 'Type'; }
   count();
 }
 function next() {
@@ -447,7 +455,7 @@ function finish() {
     if (r === 'waiting') {
       var others = (e.signers || []).filter(function (x) { return x.n !== S.me && !x.signedAt; }).map(function (x) { return first(x.name); });
       $('doneTitle').textContent = 'Signed, thanks ' + first(S.who.name);
-      $('doneText').textContent = waitText(others);
+      $('doneText').textContent = waitText(others, !!S.who.email, (e.sender || {}).name);
       $('dlGo').classList.add('hide');
     } else {
       $('doneTitle').textContent = 'All signed, thanks ' + first(S.who.name);

@@ -163,7 +163,7 @@ small.tiny{font-size:12px;color:var(--mut)}
 var API = '';
 var $ = function (id) { return document.getElementById(id); };
 var P = (function () { var h = {}; location.hash.replace(/^#/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) h[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); }); return h; })();
-var S = { ip: '', s: '', env: null, pages: [], docs: [], sig: null, init: null, method: 'drawn', values: {}, done: {}, out: null, viewed: null };
+var S = { ip: '', s: '', env: null, pages: [], docs: [], sig: null, init: null, method: 'drawn', values: {}, done: {}, out: null, viewed: null, me: 1, who: null };
 var UA = navigator.userAgent.slice(0, 300);
 
 function show(id) { ['vStart', 'vAgree', 'vDocs', 'vDone'].forEach(function (v) { $(v).classList.toggle('hide', v !== id); }); document.body.classList.toggle('docs', id === 'vDocs'); window.scrollTo(0, 0); }
@@ -186,6 +186,12 @@ function ipLookup() {
 function b64(u8) { var s = '', i; for (i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
 function unb64(s) { var b = atob(s), u = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 function first(n) { return String(n || '').trim().split(/\s+/)[0] || ''; }
+function waitText(names) {
+  var w = (names || []).filter(Boolean);
+  return w.length ? 'Once ' + w.join(' and ') + ' signs too, you will both get the signed copy by email.' : 'The signed copy is on its way by email.';
+}
+// the one signing on this page: one of one, or one of two with boxes of their own
+function mine(f) { return (f.who || 1) === S.me; }
 
 // ---------- 1. open the link
 function start() {
@@ -195,6 +201,7 @@ function start() {
   .then(function () { return call('open'); }).then(function (r) {
     if (!r.ok) return stop('Can\'t open these documents', r.error);
     if (r.status === 'signed' || r.status === 'completed') return stop('Already signed', 'These documents were signed. Your copy was sent to you.');
+    if (r.mine === 'signed') return stop('You have signed', waitText(r.waitingFor));
     $('startSpin').classList.add('hide'); $('startBody').classList.remove('hide');
     $('fromLine').textContent = r.from + (r.title ? ', ' + r.title : '');
     $('topName').textContent = r.from; $('topSub').textContent = r.title || '';
@@ -221,7 +228,8 @@ function unlock() {
       $('codeMsg').textContent = r.error === 'wrong code' ? (r.left > 0 ? 'That code doesn\'t match. ' + r.left + (r.left === 1 ? ' try left.' : ' tries left.') : 'Too many wrong codes. Ask ' + first(S.from) + ' for a new one.') : (r.message || r.error);
       return;
     }
-    S.s = r.s; S.env = r.env; S.pages = r.pages;
+    S.s = r.s; S.env = r.env; S.pages = r.pages; S.me = r.me || 1;
+    S.who = (r.env.signers || []).filter(function (x) { return x.n === S.me; })[0] || r.env.signer;
     $('agreeText').textContent = r.env.consentText;
     show('vAgree');
     prefetchDocs();
@@ -246,7 +254,7 @@ function prefetchDocs() {
 }
 
 // ---------- 3. the pages, with a box over every place to sign
-function fieldsOn(doc, page) { return S.env.fields.filter(function (f) { return f.doc === doc && f.page === page; }); }
+function fieldsOn(doc, page) { return S.env.fields.filter(function (f) { return f.doc === doc && f.page === page && mine(f); }); }
 function needs(f) { return f.type === 'sign' || f.type === 'initial' || (f.type === 'text' && f.required) || (f.type === 'check' && f.required); }
 function buildPages() {
   var box = $('pages'); box.innerHTML = '';
@@ -264,7 +272,7 @@ function buildPages() {
       if (f.type === 'date' || f.type === 'name') {
         el.classList.add('done', 'auto');
         var tx = document.createElement('span'); tx.className = 'tx';
-        tx.textContent = f.type === 'date' ? today() : S.env.signer.name; el.appendChild(tx);
+        tx.textContent = f.type === 'date' ? today() : S.who.name; el.appendChild(tx);
       } else {
         el.textContent = f.type === 'sign' ? 'Sign' : f.type === 'initial' ? 'Initial' : f.type === 'text' ? (f.label || 'Type') : '';
         el.addEventListener('click', function () { tap(f, el); });
@@ -286,9 +294,9 @@ function buildPages() {
   count();
 }
 function today() { var d = new Date(), z = function (n) { return (n < 10 ? '0' : '') + n; }; return z(d.getDate()) + '/' + z(d.getMonth() + 1) + '/' + d.getFullYear(); }
-function left() { return S.env.fields.filter(function (f) { return needs(f) && !S.done[f.id]; }); }
+function left() { return S.env.fields.filter(function (f) { return mine(f) && needs(f) && !S.done[f.id]; }); }
 function count() {
-  var all = S.env.fields.filter(needs).length, l = left().length;
+  var all = S.env.fields.filter(function (f) { return mine(f) && needs(f); }).length, l = left().length;
   $('count').textContent = (all - l) + ' of ' + all;
   $('nextGo').textContent = l ? 'Next' : 'Finish';
   $('barText').textContent = l ? 'Tap each yellow box' : 'All done, tap Finish';
@@ -336,7 +344,7 @@ var pad, pctx, inked = false, mode = 'draw', kind = 'sign', after = null;
 function openSheet(k, then) {
   kind = k; after = then;
   $('sheetTitle').textContent = k === 'sign' ? 'Your signature' : 'Your initials';
-  $('typeName').value = k === 'sign' ? S.env.signer.name : S.env.signer.name.split(/\s+/).map(function (w) { return w[0] || ''; }).join('').toUpperCase();
+  $('typeName').value = k === 'sign' ? S.who.name : S.who.name.split(/\s+/).map(function (w) { return w[0] || ''; }).join('').toUpperCase();
   $('sheet').classList.remove('hide');
   setMode('draw'); sizePad(); clearPad(); typed();
 }
@@ -398,7 +406,7 @@ function useSig() {
 
 // ---------- 4. sign, put the signatures on, file the copy
 function askFinish() {
-  var n = S.env.fields.filter(function (f) { return f.type === 'sign'; }).length;
+  var n = S.env.fields.filter(function (f) { return f.type === 'sign' && mine(f); }).length;
   $('confirmTitle').textContent = 'Sign ' + S.env.docs.length + (S.env.docs.length === 1 ? ' document?' : ' documents?');
   $('confirmText').textContent = 'Your signature goes in ' + n + (n === 1 ? ' place' : ' places') + '. This is the same as signing on paper.';
   $('confirm').classList.remove('hide');
@@ -414,19 +422,38 @@ function finish() {
   signed.then(function (r) {
     if (!r.ok) throw new Error(r.error);
     S.signedEnv = r.env;
-    return S.docsReady.then(function (docs) { return checkDocs(docs, r.env); }).then(function (docs) {
-      return HubSeal.seal({ docs: docs, fields: r.env.fields, values: r.env.values || {}, sig: S.sig.bytes, init: S.init ? S.init.bytes : null,
-        signedAt: r.env.signedAt, env: r.env, events: r.env.events });
+    if (r.all === false) return 'waiting';
+    // two signers: the copy carries both signatures, so the page gets the other one's from the server
+    var both = (r.env.signers || []).length > 1 ? call('sigs').then(function (g) {
+      if (!g.ok) throw new Error(g.error);
+      var sigs = {}, inits = {};
+      Object.keys(g.sigs || {}).forEach(function (k) { sigs[k] = unb64(g.sigs[k]); });
+      Object.keys(g.inits || {}).forEach(function (k) { inits[k] = unb64(g.inits[k]); });
+      return { sigs: sigs, inits: inits };
+    }) : Promise.resolve(null);
+    return Promise.all([S.docsReady.then(function (docs) { return checkDocs(docs, r.env); }), both]).then(function (x) {
+      var o = { docs: x[0], fields: r.env.fields, values: r.env.values || {}, sig: S.sig.bytes, init: S.init ? S.init.bytes : null,
+        signedAt: r.env.signedAt, env: r.env, events: r.env.events };
+      if (x[1]) { o.sigs = x[1].sigs; o.inits = x[1].inits; o.sigs[S.me] = S.sig.bytes; if (S.init) o.inits[S.me] = S.init.bytes; }
+      return HubSeal.seal(o);
+    }).then(function (out) {
+      S.out = out.combined;
+      return call('store', { pdf: b64(out.combined) }, 3);
     });
-  }).then(function (out) {
-    S.out = out.combined;
-    return call('store', { pdf: b64(out.combined) }, 3);
   }).then(function (r) {
-    if (!r.ok) throw new Error(r.error);
+    if (r !== 'waiting' && !r.ok) throw new Error(r.error);
     var e = S.signedEnv;
     $('doneSpin').classList.add('hide'); $('doneBody').classList.remove('hide');
-    $('doneTitle').textContent = 'All signed, thanks ' + first(e.signer.name);
-    $('doneText').textContent = 'Signed ' + HubSeal.when(e.signedAt) + '. ' + (e.signer.email ? 'Your copy is on its way to your email too.' : 'Download your copy below.');
+    if (r === 'waiting') {
+      var others = (e.signers || []).filter(function (x) { return x.n !== S.me && !x.signedAt; }).map(function (x) { return first(x.name); });
+      $('doneTitle').textContent = 'Signed, thanks ' + first(S.who.name);
+      $('doneText').textContent = waitText(others);
+      $('dlGo').classList.add('hide');
+    } else {
+      $('doneTitle').textContent = 'All signed, thanks ' + first(S.who.name);
+      $('doneText').textContent = 'Signed ' + HubSeal.when(e.signedAt) + '. ' + (S.who.email ? 'Your copy is on its way to your email too.' : 'Download your copy below.');
+      $('dlGo').classList.remove('hide');
+    }
     $('doneId').textContent = 'Envelope ID ' + e.id;
   }).catch(function (err) {
     $('doneSpin').classList.add('hide'); $('doneErr').classList.remove('hide');

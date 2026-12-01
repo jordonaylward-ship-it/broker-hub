@@ -5253,7 +5253,8 @@ function parseZinkText(raw){
   d.purchaseCost=purchaseCosts.length&gt;0?Math.max(...purchaseCosts):null;
 
   // Dealer
-  d.dealerName=grab([/Supplier Name\s*\n?\s*([A-Za-z][\w\s()]+?)(?:\s*\n)/]);
+  // build 95: Zink puts the supplier BEFORE its label. Looking after it took the next label, Supplier Phone, as the name
+  d.dealerName=(function(){const re=/\n[ \t]*([^\n]{3,120}?)[ \t]*\n[ \t]*Supplier Name[ \t]*(?=\n)/g,t=&quot;\n&quot;+raw;let m;while((m=re.exec(t))){const v=m[1].trim();if(v&amp;&amp;!/^(Dealership|Dealer|Private|Private Sale|Sale Type|Supplier Name|Supplier Phone|Supplier Email|Supplier Abn|Asset Details|\$|0|0\.00)$/i.test(v))return v}const o=grab([/Supplier Name\s*\n?\s*([A-Za-z][\w\s()]+?)(?:\s*\n)/]);return o&amp;&amp;!/^Supplier (Name|Phone|Email|Abn)$/i.test(o)?o:null})();
 
   // Employment
   d.employmentType=grab([/(?:Employment Details|Current Employment)[\s\S]*?(?:Type|Search Business)\s*\n?\s*(Full[- ]?Time|Part[- ]?Time|Casual|Self[- ]?Employ\w*)/i]);
@@ -5267,7 +5268,32 @@ function parseZinkText(raw){
 
   // Income
   d.netIncome=grabNum([/Net Income[^]*?\$\s*\n?\s*([0-9,.]+)/]);
-  d.incomeFrequency=grab([/Net Income[^]*?(?:\$[0-9,.]+[^\n]*\n[^\n]*?)(Weekly|Fortnightly|Monthly)/i]);
+  // build 95: yearly, quarterly and annual pay too. With only the three, a Yearly income took the next frequency on
+  // the page, the spouse's Fortnightly, so a yearly figure was read as fortnightly
+  d.incomeFrequency=grab([/Net Income[^]*?(?:\$[0-9,.]+[^\n]*\n[^\n]*?)(Weekly|Fortnightly|Monthly|Quarterly|Yearly|Annually|Annual)\b/i]);
+
+  // build 95 · the jobs block by block, see zkJobs. A title or an employer with a slash, a dot or an ampersand is read
+  // whole, off the current job. A business is only read off a Self Employed job: on a wage job the ABN Zink shows is the
+  // employer's. The first ABN on any self employed job, this one or one before, says how long they have been at it
+  {
+    const jobs=zkJobs(raw),cj=jobs.find(j=&gt;j.cur);
+    if(cj){
+      if(cj.title)d.jobTitle=cj.title;
+      if(cj.employer)d.employer=cj.employer;
+      if(!d.employmentType&amp;&amp;cj.type)d.employmentType=cj.type;
+      if(/^self/i.test(cj.type||d.employmentType||&quot;&quot;)){
+        d.selfEmployed=true;
+        if(cj.industry)d.industry=cj.industry;
+        if(cj.occupation)d.occupation=cj.occupation;
+        if(cj.abn)d.abn=cj.abn;
+        if(cj.abnReg)d.abnRegistrationDate=cj.abnReg;
+        if(cj.gstReg)d.gstRegistrationDate=cj.gstReg;
+        let first=null;
+        jobs.forEach(j=&gt;{if(/^self/i.test(j.type)&amp;&amp;j.abnReg){const x=zkDate(j.abnReg);if(x&amp;&amp;!isNaN(x.getTime())&amp;&amp;(!first||x&lt;first.x))first={x,v:j.abnReg}}});
+        if(first&amp;&amp;first.v!==cj.abnReg)d.selfEmpSince=first.v;
+      }
+    }else if(/^self/i.test(d.employmentType||&quot;&quot;))d.selfEmployed=true;
+  }
 
   // Other income · broader patterns for partner/spouse and other sources
   const otherTypes=[];
@@ -5386,7 +5412,8 @@ d.landlordName=landlordName;
   const cashflowAmt=cashflowMatch?parseFloat(cashflowMatch[1].replace(/,/g,&quot;&quot;)):0;
 
   // Applicant Type detection
-  const applicantType=grab([/Applicant Type\s*\n?\s*(Consumer|Sole Trader|Company|Partnership|Trust)/i]);
+  // build 95: Zink puts the picked type BEFORE its label, &quot;Company&quot; then &quot;Applicant Type&quot;, so both sides are read
+  const applicantType=grab([/Applicant Type\s*\n?\s*(Consumer|Sole Trader|Company|Partnership|Trust)\b/i,/(?:^|\n)[ \t]*(Consumer|Sole Trader|Company|Partnership|Trust)[ \t]*\n[ \t]*Applicant Type\b/i]);
   d.applicantType=applicantType;
   d.isCommercial=applicantType&amp;&amp;applicantType.toLowerCase()!==&quot;consumer&quot;;
 
@@ -5439,11 +5466,17 @@ function buildNaturalNote(cd,res,path){
   if(isComm){
     const biz=[];
     if(res.industry)biz.push(`in ${res.industry.toLowerCase()}`);
-    if(res.bizStructure)biz.push(`operating as ${res.bizStructure.toLowerCase()}`);
-    if(res.abnDetails)biz.push(`ABN ${res.abnDetails.toLowerCase()}`);
+    if(res.bizStructure){const bs=res.bizStructure.toLowerCase();biz.push(`operating as ${/^(a|an|the)\s/.test(bs)?&quot;&quot;:&quot;a &quot;}${bs}`)}
+    if(res.abnDetails)biz.push(`ABN ${zkLow(res.abnDetails)}`);
     if(res.turnover)biz.push(`turnover ${res.turnover}`);
     if(biz.length)parts.push(`Business ${biz.join(&quot;, &quot;)}.`);
     if(res.commUseOfFunds)parts.push(`Funds will be used for ${cleanPhrase(res.commUseOfFunds)}.`);
+  }else if(zkSelf(cd)&amp;&amp;(res.industry||res.abnDetails)){
+    // build 95 · a self employed client on a consumer loan
+    const biz=[];
+    if(res.industry)biz.push(`in ${res.industry.toLowerCase()}`);
+    if(res.abnDetails)biz.push(`ABN ${zkLow(res.abnDetails)}`);
+    parts.push(`Self employed ${biz.join(&quot;, &quot;)}.`);
   }
 
   if(res.situation)parts.push(`Currently ${deI(cleanPhrase(res.situation))}.`);
@@ -5559,6 +5592,53 @@ function sayLines(t){
   const s=String(t);
   if(s.indexOf(&quot;\n\n&quot;)&lt;0&amp;&amp;s.indexOf(&quot;\u2022&quot;)&lt;0)return t;
   return s.split(/\n\s*\n/).map((p,pi)=&gt;&lt;div key={pi} style={{marginTop:pi?12:0}}&gt;{sayPara(p,pi)}&lt;/div&gt;);
+}
+
+/* build 95, 1 Dec 2026 · a business lead. Zink's dates read in either shape it gives them, 01/09/2025 off the page
+   or 2025-09-01 from ZBot, and how long ago one was in years and months to today */
+function zkDate(v){const s=String(v==null?&quot;&quot;:v).trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})\b/);if(m)return new Date(+m[1],+m[2]-1,+m[3]);return null}
+function zkAge(v,now){const d=zkDate(v);if(!d||isNaN(d.getTime()))return &quot;&quot;;now=now||new Date();let mo=(now.getFullYear()-d.getFullYear())*12+(now.getMonth()-d.getMonth());if(now.getDate()&lt;d.getDate())mo--;if(mo&lt;0)return &quot;&quot;;const y=Math.floor(mo/12),m=mo%12;if(!y&amp;&amp;!m)return &quot;under a month&quot;;return [y?y+(y===1?&quot; year&quot;:&quot; years&quot;):&quot;&quot;,m?m+(m===1?&quot; month&quot;:&quot; months&quot;):&quot;&quot;].filter(Boolean).join(&quot; &quot;)}
+/* self employed, or a business applicant */
+function zkSelf(d){d=d||{};return !!(d.selfEmployed||/^self[\s_-]*employ/i.test(String(d.employmentType||&quot;&quot;)))}
+function zkBiz(d){d=d||{};return zkSelf(d)||!!d.isCommercial}
+/* the ABN line for the call and the note, off a self employed job only:
+   &quot;active 1 year 2 months, GST registered 9 months, first ABN 3 years 4 months ago&quot; */
+function zkAbnLine(d){d=d||{};if(!zkSelf(d))return &quot;&quot;;const ab=zkAge(d.abnRegistrationDate);if(!ab)return &quot;&quot;;const gs=zkAge(d.gstRegistrationDate);let t=&quot;active &quot;+ab+(gs?&quot;, GST registered &quot;+gs:&quot;, no GST on file&quot;);const a=zkDate(d.abnRegistrationDate),f=zkDate(d.selfEmpSince);if(a&amp;&amp;f&amp;&amp;(a.getTime()-f.getTime())&gt;=86400000*90){const fa=zkAge(d.selfEmpSince);if(fa)t+=&quot;, first ABN &quot;+fa+&quot; ago&quot;}return t}
+/* lower case for the note, but an all capitals word like ABN or GST stays as it is */
+function zkLow(t){return String(t||&quot;&quot;).replace(/[A-Za-z][A-Za-z']*/g,w=&gt;w.length&gt;1&amp;&amp;w===w.toUpperCase()?w:w.toLowerCase())}
+/* every job on a pasted Zink page, block by block: Current Employment 1, Previous Employment 1 and on. Zink puts a
+   picked value BEFORE its label, &quot;Self Employed&quot; then &quot;Type&quot;, &quot;Construction&quot; then &quot;Industry&quot;, and a typed one after
+   it, &quot;Title&quot; then the title, &quot;ABN&quot; then the number. With one line between Title and Industry it could be either,
+   so it is the industry only when the whole line is one */
+const ZK_JOB_LABELS=new Set([&quot;search business&quot;,&quot;type&quot;,&quot;title&quot;,&quot;industry&quot;,&quot;occupation&quot;,&quot;probation&quot;,&quot;years&quot;,&quot;months&quot;,&quot;employer&quot;,&quot;abn&quot;,&quot;acn&quot;,&quot;contact name&quot;,&quot;contact phone&quot;,&quot;abn registration&quot;,&quot;gst registration&quot;,&quot;net income (after tax)&quot;,&quot;net income&quot;,&quot;frequency&quot;,&quot;employment address&quot;,&quot;same as home address&quot;,&quot;search address&quot;,&quot;employment details&quot;,&quot;verification of income&quot;,&quot;not required&quot;,&quot;$&quot;,&quot;+&quot;,&quot;unit number&quot;,&quot;street number&quot;,&quot;street name&quot;,&quot;street type&quot;,&quot;suburb&quot;,&quot;state&quot;,&quot;postcode&quot;,&quot;country&quot;,&quot;australia&quot;]);
+const ZK_INDUSTRY=/^(agriculture|agriculture, forestry and fishing|forestry|fishing|mining|manufacturing|electricity, gas, water and waste services|utilities|construction|wholesale trade|wholesale|retail trade|retail|accommodation and food services|hospitality|transport, postal and warehousing|transport|logistics|information media and telecommunications|telecommunications|financial and insurance services|finance|rental, hiring and real estate services|real estate|professional, scientific and technical services|professional services|administrative and support services|public administration and safety|government|education and training|education|health care and social assistance|health|healthcare|arts and recreation services|other services|other)$/i;
+function zkJobs(raw){
+  const t=&quot;\n&quot;+String(raw||&quot;&quot;).replace(/\r\n?/g,&quot;\n&quot;)+&quot;\n&quot;;
+  const heads=[];const re=/\n[ \t]*(Current|Previous) Employment[ \t]+\d+[ \t]*(?=\n)/gi;let m;
+  while((m=re.exec(t)))heads.push({at:m.index,body:m.index+m[0].length,cur:/^current/i.test(m[1])});
+  const lbl=s=&gt;String(s||&quot;&quot;).replace(/\s*\*\s*$/,&quot;&quot;).trim().toLowerCase();
+  const isL=s=&gt;ZK_JOB_LABELS.has(lbl(s));
+  return heads.map((h,k)=&gt;{
+    let seg=t.slice(h.body,k+1&lt;heads.length?heads[k+1].at:t.length);
+    const stop=seg.search(/\n[ \t]*(?:Not Required|Other Incomes|Spouses Details[^\n]*|Request Documents|Document Requests|Living Expenses|Assets &amp; Liabilities)[ \t]*\n/i);
+    if(stop&gt;-1)seg=seg.slice(0,stop+1);
+    const L=seg.split(&quot;\n&quot;).map(x=&gt;x.trim());
+    const at=n=&gt;{for(let i=0;i&lt;L.length;i++)if(lbl(L[i])===n)return i;return -1};
+    const after=n=&gt;{const i=at(n);if(i&lt;0)return &quot;&quot;;for(let j=i+1;j&lt;Math.min(L.length,i+3);j++){const v=L[j];if(!v||v===&quot;+&quot;)continue;return isL(v)?&quot;&quot;:v}return &quot;&quot;};
+    const before=n=&gt;{const i=at(n);if(i&lt;1)return &quot;&quot;;const v=L[i-1];return v&amp;&amp;!isL(v)?v:&quot;&quot;};
+    const job={cur:h.cur,type:before(&quot;type&quot;),title:&quot;&quot;,industry:&quot;&quot;,occupation:before(&quot;occupation&quot;),employer:after(&quot;employer&quot;),abn:after(&quot;abn&quot;),abnReg:after(&quot;abn registration&quot;),gstReg:after(&quot;gst registration&quot;)};
+    const ti=at(&quot;title&quot;),ii=at(&quot;industry&quot;);
+    if(ti&gt;-1&amp;&amp;ii&gt;ti){
+      const mid=L.slice(ti+1,ii).filter(x=&gt;x&amp;&amp;!isL(x));
+      if(mid.length&gt;=2){job.title=mid[0];job.industry=mid[mid.length-1]}
+      else if(mid.length===1){if(ZK_INDUSTRY.test(mid[0]))job.industry=mid[0];else job.title=mid[0]}
+    }else{job.title=after(&quot;title&quot;);job.industry=before(&quot;industry&quot;)}
+    if(!/^(full|part|casual|self|contract|temp|seasonal|unemploy|retire|pension|home|student|centrelink)/i.test(job.type))job.type=&quot;&quot;;
+    if(!/^\d[\d ]{7,13}\d$/.test(job.abn))job.abn=&quot;&quot;;
+    if(!zkDate(job.abnReg))job.abnReg=&quot;&quot;;
+    if(!zkDate(job.gstReg))job.gstReg=&quot;&quot;;
+    return job;
+  });
 }
 
 /* Close stage file check · reads each thing to confirm straight off the pasted Zink page.
@@ -5699,6 +5779,24 @@ function fileCheck(raw,cd){
     if(cPhone)v.push(tx((cName&amp;&amp;!/^hr$/i.test(cName)?cName:&quot;HR&quot;)+&quot; &quot;+cPhone));
     else if(!selfEmp)v.push(ask(&quot;Ask for the HR number&quot;));
     rows.push({k:&quot;Job&quot;,v});
+  }
+
+  // 4b · the business, from build 95: a self employed client or a business applicant. The structure, how long the ABN
+  // and the GST have been held, the industry, and a check when the income on file reads like turnover
+  const se4=selfEmp||zkSelf(cd);
+  const at4=String(cd.applicantType||&quot;&quot;).trim(),biz4=at4&amp;&amp;!/^consumer$/i.test(at4);
+  if(se4||biz4){
+    const v=[];
+    if(biz4)v.push(tx(at4));
+    if(se4){
+      const ab=zkAge(after(EL,&quot;ABN Registration&quot;)||cd.abnRegistrationDate),gs=zkAge(after(EL,&quot;GST Registration&quot;)||cd.gstRegistrationDate);
+      v.push(ab?tx(&quot;ABN &quot;+ab):ask(&quot;Ask how long the ABN has been active&quot;));
+      v.push(gs?tx(&quot;GST &quot;+gs):ask(&quot;Ask if they're registered for GST&quot;));
+      if(cd.industry)v.push(tx(cd.industry));
+      const n4=num(cd.netIncome),k4={weekly:52,fortnightly:26,monthly:12,quarterly:4,yearly:1,annually:1,annual:1}[String(cd.incomeFrequency||&quot;&quot;).toLowerCase().replace(/[^a-z]/g,&quot;&quot;)];
+      if(n4&gt;0&amp;&amp;k4&amp;&amp;n4*k4&gt;=200000)v.push(ask(&quot;Ask if the income on file is turnover or take home&quot;));
+    }
+    rows.push({k:&quot;Business&quot;,v});
   }
 
   // 5 · partner details, only when they have one
@@ -6925,7 +7023,8 @@ const zbApply=(L,id)=&gt;{
   setZinkRaw(zbRef.current.raw);
   setClientData(d);
   if(L.path)setPath(L.path);
-  setRes(prev=&gt;({...prev,...(L.callType?{callType:L.callType}:{}),...(L.productType?{productType:L.productType}:{})}));
+  const zct=d.isCommercial?&quot;commercial&quot;:L.callType;   // build 95: a business applicant from ZBot is a business call
+  setRes(prev=&gt;({...prev,...(zct?{callType:zct}:{}),...(L.productType?{productType:L.productType}:{})}));
   setZbFrom({lead:L.leadId,price:L.price,test:L.kind===&quot;test&quot;});
   setShowZinkPaste(true);setZbPending(null);setZbLast({L,id});try{localStorage.setItem(&quot;zbot_last_v1&quot;,JSON.stringify({L,id}))}catch(e){}
   try{const rc=JSON.parse(localStorage.getItem(&quot;zbot_recent_v1&quot;)||&quot;[]&quot;).filter(x=&gt;x&amp;&amp;x.L&amp;&amp;!(x.id===id||(L.leadId&amp;&amp;x.L.leadId===L.leadId)));rc.unshift({L,id,t:Date.now()});localStorage.setItem(&quot;zbot_recent_v1&quot;,JSON.stringify(rc.slice(0,5)))}catch(e){}
@@ -7046,7 +7145,8 @@ return(
   const consumerProducts=[&quot;unsecured_pl&quot;,&quot;secured_pl&quot;,&quot;vehicle&quot;,&quot;refinance&quot;,&quot;consolidation&quot;];
   const commercialProducts=[&quot;cashflow&quot;,&quot;equipment&quot;];
   let ct=null;
-  if(d.productType&amp;&amp;consumerProducts.includes(d.productType))ct=&quot;consumer&quot;;
+  if(d.isCommercial)ct=&quot;commercial&quot;;   // build 95: a business applicant goes down the business road, a ute on an ABN too
+  else if(d.productType&amp;&amp;consumerProducts.includes(d.productType))ct=&quot;consumer&quot;;
   else if(d.productType&amp;&amp;commercialProducts.includes(d.productType))ct=&quot;commercial&quot;;
   else if(d.isCommercial)ct=&quot;commercial&quot;;
   else if(d.applicantType)ct=&quot;consumer&quot;;
@@ -7067,6 +7167,7 @@ return(
 {clientData.vehicleDesc&amp;&amp;&lt;span className=&quot;prefill-tag&quot;&gt;🚗 {clientData.vehicleDesc}&lt;/span&gt;}
 {clientData.loanAmount&amp;&amp;&lt;span className=&quot;prefill-tag&quot;&gt;💰 ${clientData.loanAmount?.toLocaleString()}&lt;/span&gt;}
 {clientData.employmentType&amp;&amp;&lt;span className=&quot;prefill-tag&quot;&gt;💼 {clientData.employmentType}&lt;/span&gt;}
+{zkSelf(clientData)&amp;&amp;zkAge(clientData.abnRegistrationDate)&amp;&amp;&lt;span className=&quot;prefill-tag&quot;&gt;🧾 ABN {zkAge(clientData.abnRegistrationDate)}&lt;/span&gt;}
 {clientData.netIncome&amp;&amp;&lt;span className=&quot;prefill-tag&quot;&gt;📊 ${clientData.netIncome}&lt;/span&gt;}
 {clientData.creditScore&amp;&amp;&lt;span className=&quot;prefill-tag&quot;&gt;📋 {clientData.creditScore}&lt;/span&gt;}
 {clientData.location&amp;&amp;&lt;span className=&quot;prefill-tag&quot;&gt;📍 {clientData.location}&lt;/span&gt;}
@@ -7107,6 +7208,13 @@ return(
     if(d.livingType)pre.living=d.livingType+(d.rentAmount?` · $${d.rentAmount} ${d.rentFrequency||&quot;&quot;}`:&quot;&quot;);
     if(d.debts)pre.debts=d.debts;
     if(d.creditScore)pre.credit=`Score: ${d.creditScore}`;
+    // build 95 · the business the lead already holds, so the call does not ask it again. Never over an answer
+    if(zkBiz(d)||res.callType===&quot;commercial&quot;){
+      if(d.applicantType&amp;&amp;!/^consumer$/i.test(d.applicantType)&amp;&amp;!res.bizStructure)pre.bizStructure=d.applicantType;
+      const al=zkAbnLine(d);
+      if(al&amp;&amp;!res.abnDetails)pre.abnDetails=al;
+      if(d.industry&amp;&amp;zkSelf(d)&amp;&amp;!res.industry)pre.industry=d.industry;
+    }
     if(d.loanAmount){pre.loanAmount=`$${d.loanAmount.toLocaleString()}`;const wk=calcWeekly(d.loanAmount);pre.weeklyRepayment=`$${wk}/wk`;setQuoteSelected({amount:d.loanAmount,weekly:wk})}
     setRes(prev=&gt;({...prev,...pre}));
   }

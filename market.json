@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-01T08:59:20.122Z",
+ "updated": "2026-12-02T15:39:40.935Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -137,6 +137,24 @@
  },
  "items": [
   {
+   "t": "MFAA helps brokers navigate ASIC's best interest duty review through series of webinars",
+   "u": "https://www.brokernews.com.au/news/breaking-news/mfaa-helps-brokers-navigate-asics-best-interest-duty-review-through-series-of-webinars-290412.aspx",
+   "d": "2026-12-02",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "ASIC warns licensees over AI-powered lead generation",
+   "u": "https://www.brokernews.com.au/news/breaking-news/asic-warns-licensees-over-aipowered-lead-generation-290406.aspx",
+   "d": "2026-12-01",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "GAC targets top ten in Australian new-car sales by 2028",
+   "u": "https://www.carexpert.com.au/car-news/gac-targets-top-ten-in-australian-new-car-sales-by-2028",
+   "d": "2026-12-01",
+   "s": "CarExpert"
+  },
+  {
    "t": "Weekly Market Update 30th November 2026",
    "u": "https://datiuminsights.com.au/weekly-market-update-30th-november-2026/",
    "d": "2026-11-30",
@@ -185,18 +203,6 @@
    "s": "Savings.com.au"
   },
   {
-   "t": "ASIC's Commissioner Alan Kirkland to headline MFAA event",
-   "u": "https://www.brokernews.com.au/news/breaking-news/asics-commissioner-alan-kirkland-to-headline-mfaa-event-290379.aspx",
-   "d": "2026-11-25",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Inflation keeps rising in Australia",
-   "u": "https://www.brokernews.com.au/news/breaking-news/inflation-keeps-rising-in-australia-290373.aspx",
-   "d": "2026-11-25",
-   "s": "Australian Broker"
-  },
-  {
    "t": "Car expenses in Australia you should know about",
    "u": "https://www.savings.com.au/car-loans/ongoing-car-costs",
    "d": "2026-11-25",
@@ -207,6 +213,18 @@
    "u": "https://www.savings.com.au/news/australia-s-inflation-accelerates-to-4-9-in-october",
    "d": "2026-11-25",
    "s": "Savings.com.au"
+  },
+  {
+   "t": "ASIC's Commissioner Alan Kirkland to headline MFAA event",
+   "u": "https://www.brokernews.com.au/news/breaking-news/asics-commissioner-alan-kirkland-to-headline-mfaa-event-290379.aspx",
+   "d": "2026-11-25",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "Inflation keeps rising in Australia",
+   "u": "https://www.brokernews.com.au/news/breaking-news/inflation-keeps-rising-in-australia-290373.aspx",
+   "d": "2026-11-25",
+   "s": "Australian Broker"
   },
   {
    "t": "Going Guarantor on Your Kid's Car Loan Means the Debt Is Yours Too",
@@ -297,31 +315,10 @@
    "u": "https://www.brokernews.com.au/news/breaking-news/aggregator-purple-circle-to-pay-dividends-to-broker-shareholders-290341.aspx",
    "d": "2026-11-18",
    "s": "Australian Broker"
-  },
-  {
-   "t": "Weekly Market Update 16th November 2026",
-   "u": "https://datiuminsights.com.au/weekly-market-update-16th-november-2026/",
-   "d": "2026-11-17",
-   "s": "Datium Insights"
-  },
-  {
-   "t": "Broker body executive Evan Thomas joins lending data standards board",
-   "u": "https://www.brokernews.com.au/news/breaking-news/broker-body-executive-evan-thomas-joins-lending-data-standards-board-290332.aspx",
-   "d": "2026-11-17",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Ford Mustang sales slump ‘not a concern’ for brand",
-   "u": "https://www.carexpert.com.au/car-news/ford-mustang-sales-slump-not-a-concern-for-brand",
-   "d": "2026-11-17",
-   "s": "CarExpert"
-  },
-  {
-   "t": "Lexus Australia secures additional SUV stock to combat sales drop",
-   "u": "https://www.carexpert.com.au/car-news/lexus-australia-secures-additional-suv-stock-to-combat-sales-drop",
-   "d": "2026-11-17",
-   "s": "CarExpert"
   }
  ],
- "errors": []
+ "errors": [
+  "fcai: HTTP 403",
+  "feed FCAI: HTTP 403"
+ ]
 }

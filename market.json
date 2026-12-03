@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-02T15:39:40.935Z",
+ "updated": "2026-12-03T20:11:57.422Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -137,10 +137,52 @@
  },
  "items": [
   {
+   "t": "Australia edging closer to a rate cut as growth weakens",
+   "u": "https://www.savings.com.au/news/australia-edging-closer-to-a-rate-cut-as-growth-weakens",
+   "d": "2026-12-03",
+   "s": "Savings.com.au"
+  },
+  {
+   "t": "RBA governor sparks fears of more interest rate hikes",
+   "u": "https://www.brokernews.com.au/news/breaking-news/rba-governor-sparks-fears-of-more-interest-rate-hikes-290421.aspx",
+   "d": "2026-12-03",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "Thin credit files shut out reliable bill payers, Equifax survey finds",
+   "u": "https://www.brokernews.com.au/news/breaking-news/thin-credit-files-shut-out-reliable-bill-payers-equifax-survey-finds-290425.aspx",
+   "d": "2026-12-03",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "Toyota HiLux pulls ahead of Ford Ranger in 2026 Australian new-vehicle sales race",
+   "u": "https://www.carexpert.com.au/car-news/toyota-hilux-pulls-ahead-of-ford-ranger-in-2026-australian-new-vehicle-sales-race",
+   "d": "2026-12-03",
+   "s": "CarExpert"
+  },
+  {
+   "t": "VFACTS November 2026: New-vehicle sales rise on the back of Chinese cars, EVs",
+   "u": "https://www.carexpert.com.au/car-news/vfacts-november-2026-new-vehicle-sales-rise-on-the-back-of-chinese-cars-evs",
+   "d": "2026-12-03",
+   "s": "CarExpert"
+  },
+  {
+   "t": "Broker spotlight: helping Gen Z and millennials get into the market",
+   "u": "https://www.brokernews.com.au/speciality/spotlight-series/broker-spotlight-helping-gen-z-and-millennials-get-into-the-market-290413.aspx",
+   "d": "2026-12-02",
+   "s": "Australian Broker"
+  },
+  {
    "t": "MFAA helps brokers navigate ASIC's best interest duty review through series of webinars",
    "u": "https://www.brokernews.com.au/news/breaking-news/mfaa-helps-brokers-navigate-asics-best-interest-duty-review-through-series-of-webinars-290412.aspx",
    "d": "2026-12-02",
    "s": "Australian Broker"
+  },
+  {
+   "t": "Government modelling assumes 95 per cent electrified new-car sales by 2035",
+   "u": "https://www.carexpert.com.au/car-news/government-modelling-assumes-95-per-cent-electrified-new-car-sales-by-2035",
+   "d": "2026-12-02",
+   "s": "CarExpert"
   },
   {
    "t": "ASIC warns licensees over AI-powered lead generation",
@@ -302,18 +344,6 @@
    "t": "OnDeck broker loans jump 155% as automation speeds approvals",
    "u": "https://www.brokernews.com.au/news/breaking-news/ondeck-broker-loans-jump-155-as-automation-speeds-approvals-290352.aspx",
    "d": "2026-11-20",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "LoanOptions.ai brings AutoGrab vehicle valuations to brokers",
-   "u": "https://www.brokernews.com.au/news/breaking-news/loanoptions-ai-brings-autograb-vehicle-valuations-to-brokers-290342.aspx",
-   "d": "2026-11-18",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Aggregator Purple Circle to pay dividends to broker shareholders",
-   "u": "https://www.brokernews.com.au/news/breaking-news/aggregator-purple-circle-to-pay-dividends-to-broker-shareholders-290341.aspx",
-   "d": "2026-11-18",
    "s": "Australian Broker"
   }
  ],

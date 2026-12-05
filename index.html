@@ -8534,13 +8534,14 @@ function bdTouched(c,now){return !!c.lc&amp;&amp;dayNo(c.lc)===dayNo(now||Date.n
    been a while since we spoke about finance I had a note come up saying it's your birthday today so I wanted to send
    some love.&quot; So from build 99 both say that, then his name, mobile, credit representative number with Ausloans Pty
    Ltd and the licence in full, from ASIC's list. The text runs to three texts' worth and stays in plain letters, so
-   it goes as one message on their phone. */
+   it goes as one message on their phone.
+   Later on 6 Dec: &quot;Let's be more specific and say vechile finance&quot;. So from build 100 it is vehicle finance. */
 function defTpl(){return [
   {id:'t1',ch:'text',name:'Check in',body:&quot;Hey {First name},\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nAre you or anyone you know after a car?\n\nA quick yes or no is all good.&quot;},
   {id:'t2',ch:'text',name:'Still looking',body:&quot;Hey {First name},\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nStill after a car?\n\nA quick yes or no is all good.&quot;},
   {id:'e1',ch:'email',name:'Check in',subject:'Checking in',body:&quot;Hey {First name},\n\nHope you're going well!\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nAre you or anyone you know after a car? A quick yes or no is all good.\n\nSpeak soon&quot;},
-  {id:'tb1',ch:'text',k:'bday',name:'Happy birthday',body:&quot;Hey {First name},\n\nBeen a while since we spoke about finance. I had a note come up saying it's your birthday today, so I wanted to send some love. Happy birthday!\n\nHere are my details below in case you lost them since we last spoke.\n\nJordon Aylward, Finance Specialist\n0480 801 669\nCredit Representative 567679 of Ausloans Pty Ltd\nAustralian credit licence 383999&quot;},
-  {id:'eb1',ch:'email',k:'bday',name:'Happy birthday',subject:'Happy birthday',body:&quot;Hey {First name},\n\nBeen a while since we spoke about finance. I had a note come up saying it's your birthday today, so I wanted to send some love. Happy birthday!\n\nHere are my details below in case you lost them since we last spoke.\n\nJordon Aylward, Finance Specialist\n0480 801 669\nCredit Representative 567679 of Ausloans Pty Ltd\nAustralian credit licence 383999&quot;}
+  {id:'tb1',ch:'text',k:'bday',name:'Happy birthday',body:&quot;Hey {First name},\n\nBeen a while since we spoke about vehicle finance. I had a note come up saying it's your birthday today, so I wanted to send some love. Happy birthday!\n\nHere are my details below in case you lost them since we last spoke.\n\nJordon Aylward, Finance Specialist\n0480 801 669\nCredit Representative 567679 of Ausloans Pty Ltd\nAustralian credit licence 383999&quot;},
+  {id:'eb1',ch:'email',k:'bday',name:'Happy birthday',subject:'Happy birthday',body:&quot;Hey {First name},\n\nBeen a while since we spoke about vehicle finance. I had a note come up saying it's your birthday today, so I wanted to send some love. Happy birthday!\n\nHere are my details below in case you lost them since we last spoke.\n\nJordon Aylward, Finance Specialist\n0480 801 669\nCredit Representative 567679 of Ausloans Pty Ltd\nAustralian credit licence 383999&quot;}
 ]}
 /* the three messages build 77 shipped with. A device that still holds one of them word for word gets the new words.
    One he has changed in any way is his, and is left alone */
@@ -8555,6 +8556,9 @@ var TPL78={t1:&quot;Hey {First name}, it's Jordy from Ausloans. Hope you're goin
    One he has changed in any way is his, and is left alone */
 var TPL97={tb1:&quot;Hey {First name},\n\nHappy birthday! Hope you have a great day.\n\nJordy, your loan specialist at Ausloans&quot;,
   eb1:&quot;Hey {First name},\n\nHappy birthday! Hope you have a great day.\n\nCheers&quot;};
+/* the two birthday messages as build 99 had them, from 6 Dec 2026. The same rule as the build 97 ones */
+var TPL99={tb1:&quot;Hey {First name},\n\nBeen a while since we spoke about finance. I had a note come up saying it's your birthday today, so I wanted to send some love. Happy birthday!\n\nHere are my details below in case you lost them since we last spoke.\n\nJordon Aylward, Finance Specialist\n0480 801 669\nCredit Representative 567679 of Ausloans Pty Ltd\nAustralian credit licence 383999&quot;,
+  eb1:&quot;Hey {First name},\n\nBeen a while since we spoke about finance. I had a note come up saying it's your birthday today, so I wanted to send some love. Happy birthday!\n\nHere are my details below in case you lost them since we last spoke.\n\nJordon Aylward, Finance Specialist\n0480 801 669\nCredit Representative 567679 of Ausloans Pty Ltd\nAustralian credit licence 383999&quot;};
 /* the messages a device holds, with any that are still an old built in one word for word brought up to date.
    tplFreshed says whether it changed one, so the new words can be kept and sent to his other devices */
 var tplFreshed=false;
@@ -8563,7 +8567,7 @@ var tplFreshed=false;
    changes after that is his. A message he made himself is never touched */
 var TPL_REV=94;
 function tplNov30(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;t.ch===now[t.id].ch)t.body=now[t.id].body});return l}
-function tplFresh(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;typeof t.body==='string'&amp;&amp;(t.body===TPL77[t.id]||t.body===TPL78[t.id]||t.body===TPL97[t.id])&amp;&amp;t.body!==now[t.id].body){t.body=now[t.id].body;tplFreshed=true}});return l}
+function tplFresh(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;typeof t.body==='string'&amp;&amp;(t.body===TPL77[t.id]||t.body===TPL78[t.id]||t.body===TPL97[t.id]||t.body===TPL99[t.id])&amp;&amp;t.body!==now[t.id].body){t.body=now[t.id].body;tplFreshed=true}});return l}
 /* the two birthday messages, from build 97. A device that has none is given them. They cannot be deleted, so the
    Birthdays list always has words to send, and they are only ever offered there and on a card */
 function tplBd(l){defTpl().forEach(function(t){if(t.k!=='bday')return;var mine=null;l.forEach(function(x){if(x&amp;&amp;x.id===t.id)mine=x});if(mine)mine.k='bday';else l.push(t)});return l}

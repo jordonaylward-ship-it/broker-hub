@@ -8171,6 +8171,8 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .empty svg{width:44px;height:44px;color:#48484a}
 .empty b{font-size:19px;color:var(--txt);font-weight:700}
 .empty .btn{flex:none;min-width:220px}
+.spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--card3);border-top-color:var(--blue);animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .sp{flex:1;min-height:0;overflow-y:auto;padding:16px 20px 22px}
 .sp-top{display:flex;align-items:center;justify-content:space-between;min-height:30px;margin-bottom:8px}
 .back{display:none;background:none;border:none;color:var(--blue);font-size:16px;font-weight:600;padding:4px 0}
@@ -8571,7 +8573,7 @@ function loadS(){
   return d;
 }
 var S=loadS();
-function saveS(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function saveS(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(SY)SY.saved()}
 if(S.tplMoved){delete S.tplMoved;saveS()}   /* the new words kept at once, so a change of his after them sticks */
 function ensureTag(t){if(t&amp;&amp;S.tags.indexOf(t)&lt;0){S.tags.push(t);saveS()}}
 function tagRank(t){var i=BOOKS.indexOf(t);if(i&gt;=0)return i;if(t===SMSR)return 10;if(t===SMSS)return 11;if(t==='Approved')return 12;if(TM[t])return 20+TM[t];if(t===DNC)return 9999;return 100+S.tags.indexOf(t)}
@@ -8604,43 +8606,522 @@ function fill(s,c){return String(s||'').replace(/\{first name\}/gi,firstOf(c)||'
 /* ───────── storage ───────── */
 var DB=null,C=[],CHK=[],byId=new Map(),dirty=new Set(),N={};
 var ME=uid(),BC=null;
-try{BC=new BroadcastChannel(KEY);BC.onmessage=function(e){if(e&amp;&amp;e.data&amp;&amp;e.data.from!==ME){if(e.data.kind==='in')bdInbox();else softReload()}}}catch(e){}
+try{BC=new BroadcastChannel(KEY);BC.onmessage=function(e){if(e&amp;&amp;e.data&amp;&amp;e.data.from!==ME){if(e.data.kind==='in')bdInbox();else if(e.data.kind==='sy')SY.poke();else softReload()}}}catch(e){}
 function ping(){try{if(BC)BC.postMessage({from:ME})}catch(e){}}
 function openDB(){return new Promise(function(res,rej){var r;try{r=indexedDB.open(DBN,1)}catch(e){rej(e);return}r.onupgradeneeded=function(){r.result.createObjectStore('chunks')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
 function txDone(tx){return new Promise(function(res,rej){tx.oncomplete=function(){res()};tx.onerror=tx.onabort=function(){rej(tx.error||new Error('storage'))}})}
 function strip(c){var o={id:c.id};if(c.f)o.f=c.f;if(c.l)o.l=c.l;if(c.p)o.p=c.p;if(c.e)o.e=c.e;if(c.b)o.b=c.b;if(c.c)o.c=c.c;if(c.lc)o.lc=c.lc;if(c.t&amp;&amp;c.t.length)o.t=c.t;if(c.n)o.n=c.n;if(c.h&amp;&amp;c.h.length)o.h=c.h;if(c.u)o.u=c.u;if(c.dk)o.dk=c.dk;if(c.bd)o.bd=c.bd;if(c.bs)o.bs=c.bs;return o}
+/* build 98: one save at a time, in line with what sync takes in from the other devices. fn runs in its turn */
+var SQ=Promise.resolve(),MINE=new Map(),CVS={},CVK='hub_contacts_cv_v1';
+function inQ(fn){var p=SQ.then(function(){return fn()},function(){return fn()});SQ=p.catch(function(){});return p}
+/* how many times each chunk was saved, by any window of the hub on this device. CVS is what this window last saw */
+function cvRead(){try{var o=JSON.parse(localStorage.getItem(CVK)||'{}');return o&amp;&amp;typeof o==='object'&amp;&amp;!Array.isArray(o)?o:{}}catch(e){return {}}}
+function cvBump(nums){var cv=cvRead();nums.forEach(function(n){cv[n]=(cv[n]||0)+1;CVS[n]=cv[n]});try{localStorage.setItem(CVK,JSON.stringify(cv))}catch(e){}}
+function cvAll(){var cv={_:(cvRead()._||0)+1};try{localStorage.setItem(CVK,JSON.stringify(cv))}catch(e){}CVS=cv}
+/* the contacts this window changed in each chunk since it last saved it */
+function mine(n,id){var s=MINE.get(n);if(!s)MINE.set(n,s=new Set());s.add(id)}
 function readAll(){
-  var tx=DB.transaction('chunks','readonly'),st=tx.objectStore('chunks'),ks=st.getAllKeys(),vs=st.getAll();
+  var cv=cvRead(),tx=DB.transaction('chunks','readonly'),st=tx.objectStore('chunks'),ks=st.getAllKeys(),vs=st.getAll();
   return txDone(tx).then(function(){
-    C=[];CHK=[];byId=new Map();
+    C=[];CHK=[];byId=new Map();MINE.clear();CVS=cv;
     ks.result.forEach(function(k,i){var a=vs.result[i]||[];CHK[k]=a;for(var j=0;j&lt;a.length;j++){var c=prep(a[j]);c._ch=k;C.push(c);byId.set(c.id,c)}});
     sortAll();
   });
 }
 function sortAll(){C.sort(function(a,b){return a._sk&lt;b._sk?-1:a._sk&gt;b._sk?1:0})}
-function writeChunks(nums){var tx=DB.transaction('chunks','readwrite'),st=tx.objectStore('chunks');nums.forEach(function(n){var a=CHK[n];if(a&amp;&amp;a.length)st.put(a.map(strip),n);else st.delete(n)});return txDone(tx)}
-function touch(c){c.u=Date.now();dirty.add(c._ch);S.changedAt=c.u}
-function flush(){
+/* how is 'save', a save here, whose changes sync sends on, or 'sync', what sync took in from the other devices.
+   A chunk another window saved since this one read it is not written over: theirs is kept, and only the contacts
+   this window changed go on top. Then this window reads everything again */
+function writeChunks(nums,how){
+  var tx=DB.transaction('chunks','readwrite'),st=tx.objectStore('chunks'),cv=cvRead(),catchIt=how==='save'&amp;&amp;SY.joined(),res={del:[],ops:[],foreign:false};
+  nums.forEach(function(n){
+    var a=CHK[n],nu=a&amp;&amp;a.length?a.map(strip):[],fx=(cv._||0)!==(CVS._||0)||(cv[n]||0)!==(CVS[n]||0),mn=MINE.get(n);
+    MINE.delete(n);
+    if(!catchIt&amp;&amp;!fx){if(nu.length)st.put(nu,n);else st.delete(n);return}
+    var r=st.get(n);
+    r.onsuccess=function(){
+      var old=Array.isArray(r.result)?r.result:[],keep=nu;
+      if(fx){
+        res.foreign=true;
+        var m=new Map(),here=new Map();old.forEach(function(o){m.set(o.id,o)});nu.forEach(function(o){here.set(o.id,o)});
+        if(mn)mn.forEach(function(id){if(here.has(id))m.set(id,here.get(id));else m.delete(id)});
+        keep=Array.from(m.values());
+      }
+      if(catchIt){var d=syDiff(old,keep);res.del=res.del.concat(d.del);res.ops=res.ops.concat(d.ops)}
+      if(keep.length)st.put(keep,n);else st.delete(n);
+    };
+  });
+  return txDone(tx).then(function(){cvBump(nums);return {ops:res.del.concat(res.ops),foreign:res.foreign}});
+}
+function touch(c){c.u=Date.now();dirty.add(c._ch);mine(c._ch,c.id);S.changedAt=c.u}
+function flush(){return inQ(flushNow)}
+function flushNow(){
   if(!dirty.size)return Promise.resolve();
   var nums=Array.from(dirty);dirty.clear();saveS();
-  return writeChunks(nums).then(ping).catch(function(e){nums.forEach(function(n){dirty.add(n)});toast('Could not save on this device');throw e});
+  return writeChunks(nums,'save').then(function(r){
+    return Promise.resolve(r.ops.length?SY.keep(r.ops):null).then(function(){ping();if(r.foreign)return reloadNow()});
+  },function(e){nums.forEach(function(n){dirty.add(n)});toast('Could not save on this device');throw e});
 }
 function place(c){   /* put a new contact in the last chunk with room */
   var n=CHK.length?CHK.length-1:0;
   if(!CHK[n])CHK[n]=[];
   if(CHK[n].length&gt;=PER){n=CHK.length;CHK[n]=[]}
-  CHK[n].push(c);c._ch=n;C.push(c);byId.set(c.id,c);dirty.add(n);
+  CHK[n].push(c);c._ch=n;C.push(c);byId.set(c.id,c);dirty.add(n);mine(n,c.id);
 }
-function unplace(c){var a=CHK[c._ch]||[],i=a.indexOf(c);if(i&gt;=0)a.splice(i,1);dirty.add(c._ch);byId.delete(c.id)}
-function replaceAll(list){   /* import into an empty tool, or a restore */
-  C=[];CHK=[];byId=new Map();dirty.clear();
+function unplace(c){var a=CHK[c._ch]||[],i=a.indexOf(c);if(i&gt;=0)a.splice(i,1);dirty.add(c._ch);mine(c._ch,c.id);byId.delete(c.id)}
+/* import into an empty tool, or a restore, in its turn. With sync on, the list it makes is the list on every device */
+function replaceAll(list){return inQ(function(){return replaceNow(list)})}
+function replaceNow(list,how){
+  C=[];CHK=[];byId=new Map();dirty.clear();MINE.clear();
   for(var i=0;i&lt;list.length;i++){var c=prep(list[i]),n=Math.floor(i/PER);if(!CHK[n])CHK[n]=[];CHK[n].push(c);c._ch=n;C.push(c);byId.set(c.id,c)}
   sortAll();
   var tx=DB.transaction('chunks','readwrite'),st=tx.objectStore('chunks');st.clear();
   CHK.forEach(function(a,n){st.put(a.map(strip),n)});
   S.changedAt=Date.now();saveS();
-  return txDone(tx).then(ping);
+  return txDone(tx).then(function(){cvAll();ping();if(how!=='sync')SY.replaced()});
 }
+/* after the list changed under the screen: what the screen holds points at contacts that are still here */
+function refit(){Q=Q.map(function(c){return byId.get(c.id)}).filter(Boolean);if(cur&amp;&amp;!byId.get(cur)){cur=null;draft=null}sel.forEach(function(id){if(!byId.get(id))sel.delete(id)});recount()}
+/* ───────── sync, from build 98 ─────────
+   One list of contacts on his phone and his PC. His words, 5 Dec 2026: &quot;Is it synced with my pc? Like if outreach to
+   a bunch of people does it update on my phone?&quot; Asked whether to keep the list in his own Google Drive, locked so
+   only his phone and PC can read it, he said &quot;Yes of course&quot;.
+   The devices meet in a Drive folder called Hub Contacts, through his own signing server, Hub Sign server 6, whose
+   address is in sign/config.json. The server only ever holds locked text: everything is gzipped, then locked with
+   AES 256 GCM on the device, with a key made from the ZBot pair code by PBKDF2, 200,000 rounds. A device with no
+   pair code, or no server to talk to, does nothing here and the tool works as it always did.
+   What travels, locked:
+     a batch    {v:1,dev,at,ops:[...],s}   ops are changes to contacts. s is his messages, tags and After a contact
+       {i:id,a:{...}}                     a contact made here, with the fields SYF lists
+       {i:id,d:1}                         a contact deleted here
+       {i:id,s:{field:value or null},ta:[tags put on],tr:[tags taken off],ha:[history added],hr:[history taken off]}
+     a copy     {v:1,base,at,dev,c:[contacts],s,tomb}   the whole list as of number base in the line
+   How a change is caught: every save goes through flush, and flush reads each chunk as it was kept and as it is now,
+   in one go. The difference is the change, so nothing else in this tool had to learn about sync.
+   How the devices agree: the server keeps batches in a line, each with its number. A device sends what it has, then
+   reads every batch after the last number it has and does each in order, then does again whatever of its own is not
+   sent yet, because that is where it will land in the line. So every device ends with the same list, and when two
+   change the same thing the later one in the line wins. Tags and history go on and come off one at a time, so two
+   devices putting on different tags both keep theirs.
+   Big changes, an import, a restore or a tag on thousands, go as a whole copy instead of a batch.
+   The first time a device that already has contacts meets the others, the list the others have wins, and this device
+   only adds what it knows for sure: contacts the others never had, its history, a later Last contacted, Do Not
+   Contact, a birthday, notes where there were none.
+   Only one window on a device does the talking, picked with a Web Lock. The others save as always, and the one
+   that talks sends their changes too.
+   Kept on the device: hub_contacts_sync_v1 in localStorage, where it is in the line and the key, its own database
+   hub_contacts_sync_v1 for changes not sent yet, hub_contacts_tomb_v1 for who was deleted, and hub_contacts_cv_v1,
+   a count of saves for each chunk, so two windows never write over each other's changes. */
+var SYK='hub_contacts_sync_v1',TOMBK='hub_contacts_tomb_v1';
+var SYF=['f','l','p','e','b','c','lc','t','n','h','bd','bs'],SYS=['f','l','p','e','b','c','lc','n','bd','bs'];
+function syRec(c){var o={id:c.id};SYF.forEach(function(k){var v=c[k];if(v===undefined||v===null||v===''||v===0||(Array.isArray(v)&amp;&amp;!v.length))return;o[k]=Array.isArray(v)?JSON.parse(JSON.stringify(v)):v});return o}
+function syH(x){return Array.isArray(x)&amp;&amp;typeof x[0]==='number'&amp;&amp;isFinite(x[0])&amp;&amp;typeof x[1]==='string'}
+function syHk(x){return x[0]+'|'+x[1]}
+function syTimer(c){var t=c.t||[];for(var i=0;i&lt;t.length;i++)if(TM[t[i]])return t[i];return ''}
+/* what came from another device, kept to the shape this tool keeps */
+function syClean(a){
+  if(!a||typeof a!=='object'||typeof a.id!=='string'||!a.id||a.id.length&gt;80)return null;
+  var o={id:a.id};
+  ['f','l','p','e','b','n','bd'].forEach(function(k){if(typeof a[k]==='string'&amp;&amp;a[k])o[k]=a[k].slice(0,k==='n'?20000:300)});
+  ['c','lc','bs','u'].forEach(function(k){if(typeof a[k]==='number'&amp;&amp;isFinite(a[k])&amp;&amp;a[k]&gt;0)o[k]=a[k]});
+  if(Array.isArray(a.t)){var t=[];a.t.forEach(function(x){if(typeof x==='string'&amp;&amp;x&amp;&amp;t.indexOf(x)&lt;0)t.push(x.slice(0,80))});if(t.length)o.t=t}
+  if(Array.isArray(a.h)){var hs=a.h.filter(syH).map(function(x){return [x[0],x[1]]});if(hs.length)o.h=hs.slice(-30)}
+  if(o.bd&amp;&amp;!okBd(o.bd))delete o.bd;
+  return o;
+}
+/* a change done to a contact, here or kept apart while a device first meets the others */
+function syOn(c,o){
+  if(!Array.isArray(c.t))c.t=[];if(!Array.isArray(c.h))c.h=[];
+  if(o.s&amp;&amp;typeof o.s==='object')SYS.forEach(function(k){
+    if(!(k in o.s))return;var v=o.s[k],num=k==='c'||k==='lc'||k==='bs';
+    if(v===null||v===undefined||v===''||v===0)delete c[k];
+    else if(num?typeof v==='number'&amp;&amp;isFinite(v):typeof v==='string')c[k]=v;
+  });
+  if(Array.isArray(o.tr))c.t=c.t.filter(function(x){return o.tr.indexOf(x)&lt;0});
+  if(Array.isArray(o.ta))o.ta.forEach(function(t){if(typeof t!=='string'||!t)return;if(TM[t])c.t=c.t.filter(function(x){return !TM[x]});if(c.t.indexOf(t)&lt;0)c.t.push(t.slice(0,80))});
+  if(Array.isArray(o.hr)){var r=o.hr.filter(syH).map(syHk);if(r.length)c.h=c.h.filter(function(x){return r.indexOf(syHk(x))&lt;0})}
+  if(Array.isArray(o.ha)){var have=c.h.map(syHk),more=false;o.ha.forEach(function(x){if(syH(x)&amp;&amp;have.indexOf(syHk(x))&lt;0){c.h.push([x[0],x[1]]);have.push(syHk(x));more=true}});
+    if(more){c.h.sort(function(a,b){return a[0]-b[0]});if(c.h.length&gt;30)c.h=c.h.slice(-30)}}
+  if(c.bd&amp;&amp;!okBd(c.bd))delete c.bd;
+}
+/* a contact made on two devices, or met again the first time a device syncs: fill what is empty, the later Last
+   contacted and wished birthday, both histories, its tags, its timer only where there is none */
+function syMeet(c,a){
+  ['f','l','p','e','b','c','n','bd'].forEach(function(k){if(!c[k]&amp;&amp;a[k])c[k]=a[k]});
+  if(a.lc&amp;&amp;!(c.lc&gt;=a.lc))c.lc=a.lc;
+  if(a.bs&amp;&amp;!(c.bs&gt;=a.bs))c.bs=a.bs;
+  var has=syTimer(c);
+  syOn(c,{ta:(a.t||[]).filter(function(t){return !TM[t]||!has}),ha:a.h||[]});
+}
+/* the difference between a contact as it was kept and as it is now. u and dk stay on each device */
+function syDelta(o,n){
+  var d={i:n.id},s=null,any=false,nil=function(v){return v===undefined||v===null||v===''||v===0?null:v};
+  SYS.forEach(function(k){var a=nil(o[k]),b=nil(n[k]);if(a!==b){(s||(s={}))[k]=b}});
+  if(s){d.s=s;any=true}
+  var ot=o.t||[],nt=n.t||[],ta=nt.filter(function(x){return ot.indexOf(x)&lt;0}),tr=ot.filter(function(x){return nt.indexOf(x)&lt;0});
+  if(ta.length){d.ta=ta;any=true}if(tr.length){d.tr=tr;any=true}
+  var oh=(o.h||[]).filter(syH),nh=(n.h||[]).filter(syH),ok=oh.map(syHk),nk=nh.map(syHk);
+  var ha=nh.filter(function(x,i){return ok.indexOf(nk[i])&lt;0}),hr=oh.filter(function(x,i){return nk.indexOf(ok[i])&lt;0});
+  if(ha.length){d.ha=ha;any=true}if(hr.length){d.hr=hr;any=true}
+  return any?d:null;
+}
+function syDiff(old,nu){
+  var m=new Map(),del=[],ops=[];
+  old.forEach(function(o){if(o&amp;&amp;o.id)m.set(o.id,o)});
+  nu.forEach(function(n){var o=m.get(n.id);if(!o){ops.push({i:n.id,a:syRec(n)});return}m.delete(n.id);var d=syDelta(o,n);if(d)ops.push(d)});
+  m.forEach(function(o,id){del.push({i:id,d:1})});
+  return {del:del,ops:ops};
+}
+function tombRead(){try{var o=JSON.parse(localStorage.getItem(TOMBK)||'{}');return o&amp;&amp;typeof o==='object'&amp;&amp;!Array.isArray(o)?o:{}}catch(e){return {}}}
+function tombKeep(o){var k=Object.keys(o);if(k.length&gt;3000){k.sort(function(a,b){return o[a]-o[b]});k.slice(0,k.length-3000).forEach(function(x){delete o[x]})}try{localStorage.setItem(TOMBK,JSON.stringify(o))}catch(e){}return o}
+
+var SY=(function(){
+  var te=new TextEncoder(),key=null,keyK='',api='',apiAt=0,lead=false,run=null,again=false,timer=null,nextAt=0,fails=0,joining=false,pend=false,said=null,odb=null,applying=false,want=false,hello=false,outN=0;
+  function hex(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+  function u64(buf){var a=new Uint8Array(buf),s='',i,step=8192;for(i=0;i&lt;a.length;i+=step)s+=String.fromCharCode.apply(null,a.subarray(i,i+step));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var bin=atob(s),a=new Uint8Array(bin.length);for(var i=0;i&lt;bin.length;i++)a[i]=bin.charCodeAt(i);return a}
+  function rnd(n){var a=crypto.getRandomValues(new Uint8Array(n)),s='';for(var i=0;i&lt;n;i++)s+='abcdefghjkmnpqrstuvwxyz23456789'[a[i]%31];return s}
+  function st(){var d={v:1,dev:'',ch:'',k:'',t:'',seq:-1,snap:0,at:0,sj:'',up:0,err:'',fresh:0};try{var o=JSON.parse(localStorage.getItem(SYK)||'null');if(o&amp;&amp;typeof o==='object')for(var k in o)d[k]=o[k]}catch(e){}return d}
+  function put(o){var d=st();for(var k in o)d[k]=o[k];try{localStorage.setItem(SYK,JSON.stringify(d))}catch(e){}return d}
+  function code(){try{return (localStorage.getItem('zbot_pair_v1')||'').replace(/\s+/g,'')}catch(e){return ''}}
+  function can(){return !!(window.crypto&amp;&amp;crypto.subtle&amp;&amp;window.fetch&amp;&amp;window.CompressionStream&amp;&amp;window.DecompressionStream&amp;&amp;window.indexedDB&amp;&amp;window.TextEncoder)}
+  function joined(){return st().seq&gt;=0}
+  function sj(){return JSON.stringify({tpl:S.tpl,tags:S.tags,after:S.after})}
+  /* the address of his signing server, from the hub's own sign/config.json */
+  function cfg(){
+    if(api)return Promise.resolve(api);
+    if(apiAt&amp;&amp;Date.now()-apiAt&lt;300000)return Promise.resolve('');
+    apiAt=Date.now();
+    var u;try{u=new URL('sign/config.json',window.parent!==window?window.parent.location.href:location.href).href}catch(e){return Promise.resolve('')}
+    return fetch(u,{cache:'no-store'}).then(function(r){return r.ok?r.json().catch(function(){return null}):null},function(){apiAt=0;return false})      /* offline: not a missing server, try again next turn */
+      .then(function(o){if(o===false)return null;var a=o&amp;&amp;typeof o.api==='string'?o.api:'';api=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(a)?a:'';return api});
+  }
+  function call(o){
+    var s=st();o.t=s.t;o.dev=s.dev;
+    var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},120000);
+    return fetch(api+'?hubsync=1',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o),redirect:'follow',signal:ac?ac.signal:undefined})
+      .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()})
+      .then(function(x){clearTimeout(tm);if(!x||x.ok!==true){var e=new Error(String(x&amp;&amp;x.error||'no answer'));e.srv=e.message;throw e}return x},function(e){clearTimeout(tm);throw e});
+  }
+  async function creds(c){
+    var base=await crypto.subtle.importKey('raw',te.encode(c),'PBKDF2',false,['deriveBits']);
+    var bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('hub-contacts-sync-v1'),iterations:200000},base,512));
+    return {k:u64(bits.slice(0,32)),t:hex(await crypto.subtle.digest('SHA-256',bits.slice(32))),ch:await chOf(c)};
+  }
+  async function chOf(c){return hex(await crypto.subtle.digest('SHA-256',te.encode('hub-contacts-sync-code|'+c))).slice(0,16)}
+  async function useKey(k){if(key&amp;&amp;keyK===k)return;key=await crypto.subtle.importKey('raw',b64u(k),'AES-GCM',false,['encrypt','decrypt']);keyK=k}
+  async function seal(obj){
+    var gz=await new Response(new Blob([te.encode(JSON.stringify(obj))]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    var iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,gz);
+    return 'cs1.'+u64(iv)+'.'+u64(ct);
+  }
+  async function unseal(b){
+    var m=String(b||'').match(/^cs1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/);if(!m)throw new Error('not ours');
+    var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u(m[1])},key,b64u(m[2]));
+    return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  }
+  /* changes not sent yet, one record a save, in the order they were made */
+  function odbOpen(){if(odb)return Promise.resolve(odb);return new Promise(function(res,rej){var r=indexedDB.open(SYK,1);r.onupgradeneeded=function(){r.result.createObjectStore('out',{autoIncrement:true})};r.onsuccess=function(){odb=r.result;res(odb)};r.onerror=function(){rej(r.error)}})}
+  function oAdd(rec){return odbOpen().then(function(db){var tx=db.transaction('out','readwrite');tx.objectStore('out').add(rec);return txDone(tx)})}
+  function oAll(){return odbOpen().then(function(db){var tx=db.transaction('out','readonly'),s=tx.objectStore('out'),k=s.getAllKeys(),v=s.getAll();return txDone(tx).then(function(){var l=k.result.map(function(x,i){return [x,v.result[i]]});outN=l.length;return l})})}
+  function oDel(keys){if(!keys.length)return Promise.resolve();return odbOpen().then(function(db){var tx=db.transaction('out','readwrite'),s=tx.objectStore('out');keys.forEach(function(k){s.delete(k)});return txDone(tx)})}
+  function oUpTo(k){return odbOpen().then(function(db){var tx=db.transaction('out','readwrite');tx.objectStore('out').delete(IDBKeyRange.upperBound(k));return txDone(tx)})}
+  function oClear(){return odbOpen().then(function(db){var tx=db.transaction('out','readwrite');tx.objectStore('out').clear();return txDone(tx)})}
+
+  /* from a save: what changed goes in line to be sent */
+  function keep(ops){
+    if(!ops.length)return Promise.resolve();
+    var t=tombRead(),now=Date.now();ops.forEach(function(o){if(o.d)t[o.i]=now;else if(o.a)delete t[o.i]});tombKeep(t);
+    return oAdd({at:now,ops:ops}).then(function(){soon(1500)});
+  }
+  /* from saveS: his messages, tags and After a contact, when they changed here */
+  function saved(){
+    if(applying)return;var s=st();if(s.seq&lt;0)return;
+    var j=sj();if(j===s.sj)return;
+    var o=JSON.parse(j),was={},ch={},any=false;try{was=JSON.parse(s.sj||'{}')||{}}catch(e){}
+    for(var k in o)if(JSON.stringify(o[k])!==JSON.stringify(was[k])){ch[k]=o[k];any=true}
+    put({sj:j});if(any)oAdd({at:Date.now(),ops:[],s:ch}).then(function(){soon(1500)});
+  }
+  function setIn(s){
+    if(!s||typeof s!=='object')return;
+    if(Array.isArray(s.tpl)){var l=s.tpl.filter(function(t){return t&amp;&amp;typeof t==='object'&amp;&amp;typeof t.id==='string'&amp;&amp;typeof t.body==='string'});if(l.length)S.tpl=tplBd(l)}
+    if(Array.isArray(s.tags)){S.tags=s.tags.filter(function(t){return typeof t==='string'&amp;&amp;t});BASE_TAGS.forEach(function(t){if(S.tags.indexOf(t)&lt;0)S.tags.push(t)})}
+    if(typeof s.after==='string')S.after=TM[s.after]?s.after:'';
+    applying=true;try{put({sj:sj()});saveS()}finally{applying=false}
+  }
+  /* a deleted local import or restore: the list here is the list now, on every device */
+  function replaced(){if(!joined())return;oClear().then(function(){put({up:1,pb:null});soon(300)}).catch(function(){})}
+
+  /* batches from the line, done in order on the contacts here */
+  function applyBatch(o,t){
+    var gone=null,tomb=t.tomb,at=Math.min(+o.at||0,Date.now()+60000);      /* when it was changed, as the device that changed it says */
+    (Array.isArray(o.ops)?o.ops:[]).forEach(function(op){
+      if(!op||typeof op.i!=='string')return;
+      var c=byId.get(op.i);
+      if(op.d){if(c){unplace(c);(gone||(gone=new Set())).add(c);t.n++}tomb[op.i]=Date.now();return}
+      if(op.a){var a=syClean(op.a);if(!a||a.id!==op.i)return;delete tomb[op.i];
+        if(c){syMeet(c,a);if(at&gt;(c.u||0))c.u=at;prep(c);dirty.add(c._ch);mine(c._ch,c.id)}else{c=prep(a);c.u=at||Date.now();place(c);t.sort=1}
+        t.n++;return}
+      if(!c)return;
+      var was=c._sk;syOn(c,op);if(at&gt;(c.u||0))c.u=at;prep(c);if(c._sk!==was)t.sort=1;dirty.add(c._ch);mine(c._ch,c.id);t.n++;
+    });
+    if(gone){C=C.filter(function(c){return !gone.has(c)})}
+    if(o.s){setIn(o.s);t.s=1}
+  }
+  function after(t){
+    tombKeep(t.tomb);
+    if(!t.n&amp;&amp;!t.s)return Promise.resolve();
+    if(t.sort)sortAll();
+    var nums=Array.from(dirty);dirty.clear();
+    return writeChunks(nums,'sync').then(function(){refit();var a=document.activeElement;draw(!(a&amp;&amp;/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&amp;&amp;a.id!=='q'));ping()});
+  }
+  /* batches is [{seq,dev,o}] in line order. all: do every one, after a fresh start from a copy. Otherwise this
+     device's own batches before the first from another device are here already */
+  function take(batches,all){
+    return inQ(function step(){
+      return (dirty.size?flushNow():Promise.resolve()).then(oAll).then(function(out){
+        if(dirty.size)return step();        /* an edit came in while the waiting changes were read: save it first */
+        var me=st().dev,from=all?0:batches.findIndex(function(b){return b.o&amp;&amp;b.dev!==me});
+        if(from&lt;0)return;
+        var t={n:0,tomb:tombRead()};applying=true;
+        try{
+          for(var j=from;j&lt;batches.length;j++)if(batches[j].o)applyBatch(batches[j].o,t);
+          out.forEach(function(x){applyBatch(x[1],t)});      /* this device's changes not sent yet go on top, where they will land */
+        }finally{applying=false}
+        return after(t);
+      });
+    });
+  }
+  async function getCopy(m){
+    var parts=[];
+    for(var i=0;i&lt;m.n;i++){var r=await call({action:'cs_copy_get',i:i});if(r.seq!==m.seq)throw new Error('the copy moved');parts.push(r.d);said='down';show()}
+    var o=await unseal(parts.join(''));
+    if(!o||!Array.isArray(o.c)||typeof o.base!=='number')throw new Error('bad copy');
+    return o;
+  }
+  /* too far behind: start again from the whole copy, then the line after it */
+  async function reset(m){
+    var o=await getCopy(m),list=o.c.map(syClean).filter(Boolean);
+    await inQ(function step(){return (dirty.size?flushNow():Promise.resolve()).then(function(){
+      if(dirty.size)return step();
+      return replaceNow(list,'sync').then(function(){
+        setIn(o.s);tombKeep(o.tomb&amp;&amp;typeof o.tomb==='object'?o.tomb:{});
+        put({seq:o.base,snap:m.seq,fresh:1});refit();draw();
+      });
+    })});
+  }
+  async function pull(){
+    for(var g=0;g&lt;300;g++){
+      var s=st(),r=await call({action:'cs_get',since:s.seq,snap:s.snap});
+      if(r.reset){await reset(r.snap);continue}
+      var items=r.items||[],bs=[];
+      for(var j=0;j&lt;items.length;j++){var e=items[j],o=null;try{o=await unseal(e[3])}catch(x){}bs.push({seq:e[0],dev:e[1],o:o})}
+      var fresh=!!st().fresh;
+      if(bs.length||fresh)await take(bs,fresh);
+      put({seq:r.more&amp;&amp;items.length?items[items.length-1][0]:r.seq,fresh:0});
+      if(r.compact)want=true;
+      if(!r.more)return;
+    }
+  }
+  /* one batch of waiting changes, sealed and sent. Its name is kept until the server answers, so when an answer never
+     comes the same changes go again under the same name, and the server keeps them once */
+  async function send(part,bid){
+    var keys=[],ops=[],s=null;
+    part.forEach(function(x){keys.push(x[0]);ops=ops.concat(x[1].ops||[]);if(x[1].s){s=s||{};for(var k in x[1].s)s[k]=x[1].s[k]}});
+    var b=await seal({v:1,dev:st().dev,at:Date.now(),ops:ops,s:s});
+    if(b.length&gt;900000)return false;
+    put({pb:[bid,keys[0],keys[keys.length-1]]});
+    var r=await call({action:'cs_put',b:b,bid:bid});
+    await oDel(keys);put({pb:null});
+    if(r.compact)want=true;
+    return true;
+  }
+  async function push(){
+    await inQ(function(){return dirty.size?flushNow():null});
+    var all=await oAll(),pb=st().pb;
+    if(pb){
+      var redo=all.filter(function(x){return x[0]&gt;=pb[1]&amp;&amp;x[0]&lt;=pb[2]});
+      if(redo.length&amp;&amp;!await send(redo,pb[0])){await pull();await copyUp(false);return}
+      put({pb:null});all=await oAll();
+    }
+    if(!all.length)return;
+    var n=0;all.forEach(function(x){n+=(x[1].ops||[]).length});
+    if(n&gt;2000){await pull();await copyUp(false);return}
+    var i=0;
+    while(i&lt;all.length){
+      var part=[],m=0;
+      while(i&lt;all.length&amp;&amp;(!part.length||m+(all[i][1].ops||[]).length&lt;=400)){part.push(all[i]);m+=(all[i][1].ops||[]).length;i++}
+      if(!await send(part,rnd(16))){await pull();await copyUp(false);return}
+    }
+  }
+  /* the whole list up to the server. replace: the list here wins on every device, an import into an empty list or
+     a restore. Otherwise it is the list after the last pull, with this device's changes on top */
+  async function copyUp(replace){
+    var h=await call({action:'cs_hello'}),s=st(),base=replace?h.seq:s.seq,obj=null,upTo=0;
+    await inQ(function(){return (dirty.size?flushNow():Promise.resolve()).then(oAll).then(function(out){
+      upTo=out.length?out[out.length-1][0]:0;
+      obj={v:1,base:base,at:Date.now(),dev:s.dev,c:C.map(function(x){var o=syRec(x);if(x.u)o.u=x.u;return o}),s:JSON.parse(sj()),tomb:tombRead()};
+    })});
+    said='up';show();
+    var b=await seal(obj),parts=[];obj=null;
+    for(var i=0;i&lt;b.length;i+=900000)parts.push(b.slice(i,i+900000));
+    var r=await call({action:'cs_copy_begin',n:parts.length,base:base});
+    for(i=0;i&lt;parts.length;i++)await call({action:'cs_copy_part',id:r.id,i:i,d:parts[i]});
+    var e;
+    try{e=await call({action:'cs_copy_end',id:r.id})}catch(x){if(x.srv==='stale'){put({up:replace?1:2});return}throw x}
+    if(upTo)await oUpTo(upTo);
+    put({seq:base,snap:e.snap.seq,up:0,fresh:0,pb:null});want=false;
+  }
+  /* the first time this device meets the others */
+  async function join(h){
+    joining=true;show();if(!C.length)draw();
+    try{
+      if(!h.snap&amp;&amp;!h.seq){
+        /* the first device: its list is the list. It is in the line from now, so a change made while the copy goes up
+           is kept to send after it, and the copy goes up next in this turn, or again in the next if it does not get there */
+        if(C.length)put({seq:0,snap:0,sj:sj(),up:2});
+        else put({seq:0,snap:0,sj:sj()});
+        return;
+      }
+      var srv=new Map(),tomb={},sset=null,base=0,snapSeq=0;
+      if(h.snap){var x=await getCopy(h.snap);x.c.forEach(function(a){a=syClean(a);if(a)srv.set(a.id,a)});tomb=x.tomb&amp;&amp;typeof x.tomb==='object'?x.tomb:{};sset=x.s||null;base=x.base;snapSeq=h.snap.seq}
+      var since=base;
+      for(var g=0;g&lt;300;g++){
+        var r=await call({action:'cs_get',since:since,snap:snapSeq});
+        if(r.reset){joining=false;return join(await call({action:'cs_hello'}))}
+        for(var j=0;j&lt;(r.items||[]).length;j++){var o=null;try{o=await unseal(r.items[j][3])}catch(e){}
+          if(!o)continue;
+          var at=Math.min(+o.at||0,Date.now()+60000);
+          (Array.isArray(o.ops)?o.ops:[]).forEach(function(op){
+            if(!op||typeof op.i!=='string')return;var c=srv.get(op.i);
+            if(op.d){srv.delete(op.i);tomb[op.i]=Date.now();return}
+            if(op.a){var a=syClean(op.a);if(!a)return;delete tomb[op.i];if(c){syMeet(c,a);c.u=Math.max(c.u||0,at)}else{a.u=at;srv.set(a.id,a)}return}
+            if(c){syOn(c,op);c.u=Math.max(c.u||0,at)}
+          });
+          if(o.s){sset=sset||{};for(var k in o.s)sset[k]=o.s[k]}
+        }
+        since=r.more&amp;&amp;r.items.length?r.items[r.items.length-1][0]:r.seq;
+        if(!r.more)break;
+      }
+      await inQ(function step(){return (dirty.size?flushNow():Promise.resolve()).then(function(){
+        if(dirty.size)return step();
+        var ops=[],list=[],seen=new Set(),here=C.map(strip);
+        here.forEach(function(l){
+          var s=srv.get(l.id);
+          if(!s){if(tomb[l.id])return;list.push(l);ops.push({i:l.id,a:syRec(l)});return}
+          seen.add(l.id);
+          /* the side that changed this contact last wins. The other adds only what it knows for sure: its history, a
+             later Last contacted, Do Not Contact, a birthday, and anything the winner has empty */
+          var here1=(l.u||0)&gt;(s.u||0),a=here1?l:s,b=here1?s:l,m=JSON.parse(JSON.stringify(a));delete m.u;delete m.dk;
+          syMeet(m,{f:b.f,l:b.l,p:b.p,e:b.e,b:b.b,c:b.c,n:b.n,bd:b.bd,lc:b.lc,bs:b.bs,h:b.h,t:(b.t||[]).filter(function(t){return t===DNC})});
+          var d=syDelta(s,m);if(d)ops.push(d);
+          if(l.u)m.u=l.u;if(l.dk)m.dk=l.dk;list.push(m);
+        });
+        srv.forEach(function(s,id){if(!seen.has(id))list.push(s)});
+        return replaceNow(list,'sync').then(function(){
+          var mine=sset?null:JSON.parse(sj());
+          if(sset)setIn(sset);
+          tombKeep(tomb);
+          /* changes made here that are not sent yet, made while a new pair code was on the way, go on top here too,
+             the way they will land on the others */
+          return oAll().then(function(out){
+            if(!out.length)return;
+            var t={n:0,tomb:tombRead()};applying=true;
+            try{out.forEach(function(x){applyBatch(x[1],t)})}finally{applying=false}
+            return after(t);
+          }).then(function(){
+            put({seq:since,snap:snapSeq,sj:sj(),up:0,fresh:0});refit();
+            if(ops.length||mine)return oAdd({at:Date.now(),ops:ops,s:mine});
+          });
+        });
+      })});
+      toast(plural(C.length,'contact')+' synced');
+    }finally{joining=false;show();if(view==='rev'&amp;&amp;C.length&amp;&amp;!$('rvGo'))openRev();else draw()}
+  }
+  /* a new pair code on this device. The first device to have it moves the list to it, the rest follow */
+  async function rekey(s,c){
+    var n=await creds(c),old=s.t;
+    put({t:n.t});
+    try{await call({action:'cs_hello'});put({k:n.k,ch:n.ch,seq:-1,snap:0,up:0});return true}catch(e){if(e.srv!=='not allowed')throw e}
+    put({t:old});
+    try{await call({action:'cs_rekey',t2:n.t})}catch(e){if(e.srv==='not allowed'){put({err:'key'});return false}throw e}
+    put({k:n.k,t:n.t,ch:n.ch,seq:-1,snap:0,up:0});
+    return true;
+  }
+  async function cycle(){
+    try{return await turn()}
+    finally{if(pend){pend=false;show();if(!C.length)draw()}}     /* the first try is over: if it did not get the list, the empty screen is back */
+  }
+  async function turn(){
+    if(!lead||!can())return;
+    if(Date.now()&lt;nextAt)return;
+    var c=code();if(!c){said='off';show();return}
+    var a=await cfg();
+    if(a===null){said='wait';show();return}
+    if(!a){said='none';show();return}
+    var s=st();
+    if(!s.dev)s=put({dev:rnd(10)});
+    if(!s.k){said='start';show();var n=await creds(c);s=put({k:n.k,t:n.t,ch:n.ch})}
+    else if(s.ch!==await chOf(c)){if(!await rekey(s,c)){said='key';show();return}s=st();hello=false}
+    await useKey(s.k);
+    try{
+      var h=null;
+      if(!hello||s.seq&lt;0){h=await call({action:'cs_hello'});hello=true;if(h.compact)want=true}
+      if(s.seq&lt;0){await join(h);s=st();if(s.seq&lt;0)return}
+      if(st().up===1){await copyUp(true)}
+      else{
+        await push();
+        await pull();
+        if(want||st().up===2){await copyUp(false)}
+      }
+      put({at:Date.now(),err:''});fails=0;said='ok';
+    }catch(e){
+      if(e&amp;&amp;e.srv==='not allowed'){said='key';put({err:'key'});hello=false}
+      else{said='wait';put({err:'wait'})}
+      fails++;nextAt=Date.now()+Math.min(300000,15000*Math.pow(2,Math.min(fails,5)));
+      throw e;
+    }finally{show()}
+  }
+  function go(){
+    if(run){again=true;return run}
+    run=cycle().catch(function(){}).then(function(){run=null;if(again){again=false;soon(600)}});
+    return run;
+  }
+  function soon(ms){if(!lead){try{if(BC)BC.postMessage({from:ME,kind:'sy'})}catch(e){}return}clearTimeout(timer);timer=setTimeout(go,ms||0)}
+  /* the More sheet reads this */
+  function state(){
+    var s=st();
+    if(!can())return 'old';
+    if(!code())return 'off';
+    if(joining||pend)return 'join';
+    if(said==='none')return 'none';
+    if(s.err==='key'||said==='key')return 'key';
+    if(said==='up'||said==='down'||said==='start')return 'busy';
+    if(s.err==='wait'||said==='wait')return 'wait';
+    return s.seq&gt;=0&amp;&amp;s.at?'ok':'busy';
+  }
+  var paint=null;function show(){if(paint)paint()}
+  function start(){
+    if(!can()||!code())return;
+    if(!st().dev)put({dev:rnd(10)});
+    /* a device that is not in the line yet says Getting your contacts from the first moment, never the empty screen.
+       A window that does not get to talk goes back to the empty screen after two seconds if nothing has come */
+    if(!joined()){pend=true;if(!C.length)draw();setTimeout(function(){if(!lead&amp;&amp;pend){pend=false;show();if(!C.length)draw()}},2000)}
+    var won=function(){lead=true;soon(0);return new Promise(function(){})};      /* held while this window is open */
+    if(navigator.locks&amp;&amp;navigator.locks.request)navigator.locks.request('hub_contacts_sync',won).catch(function(){});
+    else won();
+    document.addEventListener('visibilitychange',function(){if(!document.hidden&amp;&amp;lead)soon(200)});
+    window.addEventListener('focus',function(){if(lead)soon(200)});
+    setInterval(function(){if(lead&amp;&amp;!document.hidden)soon(0)},30000);
+  }
+  return {start:start,joined:joined,keep:keep,saved:saved,replaced:replaced,state:state,joining:function(){return joining||pend},
+    poke:function(){if(lead)soon(500)},
+    now:function(){nextAt=0;if(!lead)return Promise.resolve();clearTimeout(timer);var r=run;return r?r.then(function(){nextAt=0;clearTimeout(timer);return go()}):go()},
+    at:function(){return st().at},onPaint:function(f){paint=f},
+    info:function(){var s=st();return {state:state(),lead:lead,joined:s.seq&gt;=0,seq:s.seq,snap:s.snap,at:s.at,err:s.err,up:s.up,out:outN,dev:s.dev}},
+    outCount:function(){return oAll().then(function(l){return l.length})}};
+})();
+
 /* birthdays the Call Script left for this tool, from build 97, see the birthdays note near the top. Each is
    [mobile, email, MM-DD, when]. One is used once its person is here and waits up to 120 days for them, 300 at most.
    The mobile decides whose it is. The email only counts when one person has it and they have no mobile of their
@@ -8697,7 +9178,8 @@ function applyBdays(o){
   bdInbox();
 }
 var reloadT=null;
-function softReload(){clearTimeout(reloadT);reloadT=setTimeout(function(){if(dirty.size)return;S=loadS();scopeLoad();readAll().then(function(){takeIn();Q=Q.map(function(c){return byId.get(c.id)}).filter(Boolean);if(cur&amp;&amp;!byId.get(cur))cur=null;recount();var a=document.activeElement;draw(!(a&amp;&amp;/^(TEXTAREA|INPUT)$/.test(a.tagName)&amp;&amp;a.id!=='q'))})},400)}
+function reloadNow(){S=loadS();scopeLoad();return readAll().then(function(){takeIn();Q=Q.map(function(c){return byId.get(c.id)}).filter(Boolean);if(cur&amp;&amp;!byId.get(cur))cur=null;recount();var a=document.activeElement;draw(!(a&amp;&amp;/^(TEXTAREA|INPUT)$/.test(a.tagName)&amp;&amp;a.id!=='q'))})}
+function softReload(){clearTimeout(reloadT);reloadT=setTimeout(function(){inQ(function(){if(dirty.size)return;return reloadNow()})},400)}
 
 /* ───────── the Sydney box: texts sent for him through Zink and Dialpad ─────────
    BX talks to the Lead Autopilot on the Sydney box the way the Call Script's Send intro does: small messages on the
@@ -8984,7 +9466,7 @@ var DP=(function(){
            so he would never have come up again. No other tag changes: the box does not say which way it went */
         if(!timerOf(c)&amp;&amp;S.after&amp;&amp;TM[S.after])c.t.push(S.after);
         k.moved++;k.movedIds.push(c.id);ids.push(c.id);touch(c)}
-      else dirty.add(c._ch);
+      else{dirty.add(c._ch);mine(c._ch,c.id)}
     });
     if(k===cur){if(o.end===true)end(String(o.why||'').slice(0,140));else k.at=0}
     else if(ids.length||o.end===true)flush().catch(function(){});
@@ -9113,6 +9595,7 @@ function applyWon(o){
     if(!f||(!p&amp;&amp;!em))return;
     var had=W[app],c=byId.get(had?had[0]:'z'+app)||null;
     if(had&amp;&amp;!c)return;                                   /* he deleted them: they stay deleted */
+    if(!c&amp;&amp;!had&amp;&amp;tombRead()['z'+app])return;            /* build 98: deleted on another device, the same */
     if(!c){
       c=twin({p:p,e:em},null);
       if(c){if(!has(c,BOOKS[0])){c.t.push(BOOKS[0]);touch(c);changed++}}
@@ -9366,6 +9849,7 @@ function drawSub(){
   $('sub').textContent=!C.length?'':plural(N.all,'contact')+(view==='all'&amp;&amp;(filters.length||q)?' · '+num(shown.length)+' showing':due?' · '+num(due)+' due now':'')+((view==='all'?N.bd:N.bdq)?' · '+plural(view==='all'?N.bd:N.bdq,'birthday')+' today':'');
 }
 function drawStart(){
+  if(SY.joining()){$('vStart').innerHTML='&lt;div class=&quot;empty&quot;&gt;&lt;div class=&quot;spin&quot;&gt;&lt;/div&gt;&lt;b&gt;Getting your contacts&lt;/b&gt;&lt;/div&gt;';return}
   $('vStart').innerHTML='&lt;div class=&quot;empty&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;rect x=&quot;4&quot; y=&quot;3&quot; width=&quot;16&quot; height=&quot;18&quot; rx=&quot;2.5&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2.6&quot;/&gt;&lt;path d=&quot;M7.8 17a4.3 4.3 0 0 1 8.4 0&quot;/&gt;&lt;/svg&gt;&lt;b&gt;No contacts on this device yet&lt;/b&gt;'
     +'&lt;button class=&quot;btn pri&quot; data-a=&quot;import&quot;&gt;Import a contacts file&lt;/button&gt;&lt;button class=&quot;btn&quot; data-a=&quot;restore&quot;&gt;Restore a backup&lt;/button&gt;&lt;button class=&quot;btn&quot; data-a=&quot;add&quot;&gt;Add one by hand&lt;/button&gt;&lt;/div&gt;';
 }
@@ -9706,14 +10190,14 @@ function rvSendEmail(){
   for(var i=0;i&lt;list.length;i++){var a=mailAdr(list[i].e);if(got.length&amp;&amp;len+a.length+1&gt;1900)break;got.push(list[i]);len+=a.length+1}
   mailOpen(mailLink('',got.map(function(c){return mailAdr(c.e)}).join(','),rv.subject,pasted?null:body));
   var before=new Map(),now=Date.now();
-  got.forEach(function(c){before.set(c.id,snapOf(c));logContact(c,'e',now);rv.picked.delete(c.id)});
+  got.forEach(function(c){var x=snapOf(c);logContact(c,'e',now);before.set(c.id,[x,snapOf(c)]);rv.picked.delete(c.id)});
   flush();recount();rv.batch='';rvSay('');rv.mail={n:got.length,before:before};
   var left=rv.picked.size;rvFresh();if(!left)rvAuto();rvRefresh();
   toast('Email opened for '+plural(got.length,'client')+(pasted?'. '+pasteHint():''));
 }
 function rvMailUndo(){
   if(!rv.mail)return;
-  rv.mail.before.forEach(function(x,id){var c=byId.get(id);if(c)unsnap(c,x)});rv.mail=null;
+  rv.mail.before.forEach(function(x,id){var c=byId.get(id);if(c)unsnap(c,x[0],x[1])});rv.mail=null;
   flush();recount();rvFresh();rvAuto();rvRefresh();
 }
 
@@ -9991,7 +10475,30 @@ function logContact(c,how,at){
   touch(c);
 }
 function snapOf(c){return {lc:c.lc||0,t:c.t.slice(),h:c.h.slice(),bs:c.bs||0}}
-function unsnap(c,x){c.lc=x.lc;c.t=x.t;c.h=x.h;if(x.bs!==undefined){if(x.bs)c.bs=x.bs;else delete c.bs}touch(c)}
+/* build 98: Undo takes back what the action did and nothing else. Whatever changed since, on this device or on
+   another through sync, stays: a Do Not Contact put on in between is never taken off by an Undo. y is the contact
+   just after the action. When nothing changed since, it is put back exactly as it was, as before */
+function unsnap(c,x,y){
+  var j=JSON.stringify,hk=function(e){return e[0]+'|'+e[1]};
+  if(!y||((c.lc||0)===y.lc&amp;&amp;j(c.t)===j(y.t)&amp;&amp;j(c.h)===j(y.h)&amp;&amp;(c.bs||0)===y.bs)){c.lc=x.lc;c.t=x.t;c.h=x.h;if(x.bs!==undefined){if(x.bs)c.bs=x.bs;else delete c.bs}touch(c);return}
+  if((c.lc||0)===y.lc)c.lc=x.lc;
+  if((c.bs||0)===y.bs){if(x.bs)c.bs=x.bs;else delete c.bs}
+  if(j(c.t)===j(y.t))c.t=x.t.slice();
+  else{
+    var on=y.t.filter(function(t){return x.t.indexOf(t)&lt;0}),off=x.t.filter(function(t){return y.t.indexOf(t)&lt;0});
+    c.t=c.t.filter(function(t){return on.indexOf(t)&lt;0});
+    off.forEach(function(t){if(c.t.indexOf(t)&lt;0&amp;&amp;!(TM[t]&amp;&amp;timerOf(c)))c.t.push(t)});      /* a timer it took off goes back only where there is none now */
+  }
+  if(j(c.h)===j(y.h))c.h=x.h.slice();
+  else{
+    var hx=x.h.map(hk),hy=y.h.map(hk);
+    c.h=c.h.filter(function(e){var k=hk(e);return hx.indexOf(k)&gt;=0||hy.indexOf(k)&lt;0});
+    var hc=c.h.map(hk);
+    x.h.forEach(function(e){var k=hk(e);if(hy.indexOf(k)&lt;0&amp;&amp;hc.indexOf(k)&lt;0){c.h.push(e);hc.push(k)}});
+    c.h.sort(function(a,b){return a[0]-b[0]});if(c.h.length&gt;30)c.h=c.h.slice(-30);
+  }
+  touch(c);
+}
 function contacted(c,how,wish){      /* wish, from build 97: it was one of the birthday messages */
   if(acted&amp;&amp;acted.id===c.id)return;
   var snap=snapOf(c),hadT=timerOf(c),hadR=has(c,SMSR),hadS=has(c,SMSS),at=Date.now(),k=sentKey(),b={};
@@ -10001,12 +10508,12 @@ function contacted(c,how,wish){      /* wish, from build 97: it was one of the b
   b[c.id]=[snap.lc,hadT?'':timerOf(c),hadR&amp;&amp;!has(c,SMSR)?(hadS?2:1):0];
   var row={k:k,at:at,how:how,ids:[c.id],b:b};if(wish)row.bd=1;
   SENT.add(row);
-  acted={id:c.id,snap:snap,k:k};if(view==='follow')fin.add(c.id);
+  acted={id:c.id,snap:snap,y:snapOf(c),k:k};if(view==='follow')fin.add(c.id);
   after();
 }
 function undo(){
   if(!acted)return;var c=byId.get(acted.id);if(!c){acted=null;return}
-  unsnap(c,acted.snap);flush();fin.delete(c.id);if(acted.k)SENT.del(acted.k);acted=null;after();
+  unsnap(c,acted.snap,acted.y);flush();fin.delete(c.id);if(acted.k)SENT.del(acted.k);acted=null;after();
 }
 function copy(text,msg){
   var ok=function(){toast(msg||'Copied')};
@@ -10080,6 +10587,7 @@ function ask(title,body,okLabel,danger){
 }
 function sheetMore(){
   var s=sheet('More','&lt;div class=&quot;menu&quot;&gt;&lt;button data-m=&quot;import&quot;&gt;Import contacts&lt;span class=&quot;r&quot;&gt;csv file&lt;/span&gt;&lt;/button&gt;&lt;button data-m=&quot;backup&quot;&gt;Back up&lt;span class=&quot;r&quot;&gt;'+(S.backupAt?h(ago(S.backupAt)):'Never')+'&lt;/span&gt;&lt;/button&gt;&lt;button data-m=&quot;restore&quot;&gt;Restore a backup&lt;/button&gt;&lt;/div&gt;'
+    +'&lt;div class=&quot;menu&quot;&gt;&lt;button data-m=&quot;sync&quot;&gt;Sync&lt;span class=&quot;r&quot;&gt;'+h(syWord())+'&lt;/span&gt;&lt;/button&gt;&lt;/div&gt;'
     +'&lt;div class=&quot;menu&quot;&gt;&lt;button data-m=&quot;tags&quot;&gt;Tags&lt;span class=&quot;r&quot;&gt;'+num(S.tags.length)+'&lt;/span&gt;&lt;/button&gt;&lt;button data-m=&quot;messages&quot;&gt;Messages&lt;span class=&quot;r&quot;&gt;'+num(S.tpl.length)+'&lt;/span&gt;&lt;/button&gt;&lt;/div&gt;'
     +'&lt;div class=&quot;menu&quot;&gt;&lt;div&gt;After a contact, follow up in&lt;select id=&quot;afterSel&quot;&gt;'+TIMERS.map(function(t){return '&lt;option'+(S.after===t.n?' selected':'')+'&gt;'+t.n+'&lt;/option&gt;'}).join('')+'&lt;option value=&quot;&quot;'+(S.after?'':' selected')+'&gt;Leave it&lt;/option&gt;&lt;/select&gt;&lt;/div&gt;&lt;/div&gt;');
   s.querySelector('#afterSel').onchange=function(){S.after=this.value;saveS()};
@@ -10089,7 +10597,27 @@ function sheetMore(){
     else if(m==='restore'){closeSheet();$('fJson').click()}
     else if(m==='tags')sheetTags();
     else if(m==='messages')sheetMessages();
+    else if(m==='sync')sheetSync();
   };
+}
+/* build 98: the word next to Sync in More, and its sheet */
+function syWord(){var s=SY.state();if(s==='ok'){var w=agoShort(SY.at());return w.charAt(0).toUpperCase()+w.slice(1)}return s==='join'||s==='busy'?'Syncing':s==='wait'?'Trying again':s==='key'?'Pair code':'Off'}
+function sheetSync(){
+  var s=sheet('Sync','&lt;div id=&quot;syBody&quot;&gt;&lt;/div&gt;');
+  function paint(){
+    var b=s.querySelector('#syBody');if(!b||!document.body.contains(b)){SY.onPaint(null);return}
+    var k=SY.state(),t;
+    if(k==='ok')t='&lt;p&gt;Your phone and computer share one list of contacts.&lt;/p&gt;&lt;p&gt;Synced '+h(agoShort(SY.at()))+'.&lt;/p&gt;';
+    else if(k==='join'||k==='busy')t='&lt;p&gt;Syncing your contacts.&lt;/p&gt;';
+    else if(k==='wait')t='&lt;p&gt;Your Google Drive could not be reached. It tries again by itself.&lt;/p&gt;';
+    else if(k==='key')t='&lt;p&gt;This device has a different ZBot pair code to your other devices. Pair it again with the code ZBot shows.&lt;/p&gt;';
+    else if(k==='none')t='&lt;p&gt;Sync is not set up on this hub.&lt;/p&gt;';
+    else if(k==='old')t='&lt;p&gt;Update this device to share your contacts.&lt;/p&gt;';
+    else t='&lt;p&gt;Pair this device with ZBot in the Call Script to share your contacts.&lt;/p&gt;';
+    b.innerHTML=t+(k==='ok'||k==='wait'?'&lt;div class=&quot;btns&quot;&gt;&lt;button class=&quot;btn pri&quot; id=&quot;syGo&quot;&gt;Sync now&lt;/button&gt;&lt;/div&gt;':'');
+    var g=b.querySelector('#syGo');if(g)g.onclick=function(){g.disabled=true;g.textContent='Syncing';SY.now().then(paint)};
+  }
+  SY.onPaint(paint);paint();
 }
 function sheetFilters(){
   var opts=['all','due','soon','week','never'];
@@ -10329,7 +10857,7 @@ function restoreFile(file){
     var o=JSON.parse(text);
     if(!o||o.app!=='hub-contacts'||!Array.isArray(o.contacts))throw new Error('That is not a contacts backup');
     var list=o.contacts.filter(function(c){return c&amp;&amp;c.id&amp;&amp;(c.p||c.e)});
-    return ask('Restore '+plural(list.length,'contact')+'?',C.length?'This replaces the '+num(C.length)+' on this device with the backup from '+fmtDate(o.at)+'.':'Backup from '+fmtDate(o.at)+'.','Restore',!!C.length).then(function(yes){
+    return ask('Restore '+plural(list.length,'contact')+'?',C.length?'This replaces the '+num(C.length)+(SY.joined()?' on every device':' on this device')+' with the backup from '+fmtDate(o.at)+'.':'Backup from '+fmtDate(o.at)+'.','Restore',!!C.length).then(function(yes){
       if(!yes)return;
       if(Array.isArray(o.tags))o.tags.forEach(function(t){if(S.tags.indexOf(t)&lt;0)S.tags.push(t)});
       if(Array.isArray(o.tpl)&amp;&amp;o.tpl.length)S.tpl=tplBd(tplFresh(o.tpl));
@@ -10433,12 +10961,14 @@ var ready=openDB().then(function(db){DB=db;return readAll()}).then(function(){
   $('vStart').classList.add('on');$('vStart').innerHTML='&lt;div class=&quot;empty&quot;&gt;&lt;b&gt;This browser will not keep contacts&lt;/b&gt;Open the hub in Chrome or Safari, not in a private window.&lt;/div&gt;';
   $('segView').hidden=true;document.querySelector('.search').hidden=true;$('bAdd').hidden=true;$('bMore').hidden=true;
 });
+ready.then(function(){if(DB)SY.start()});      /* build 98: sync, on a device paired with ZBot */
 /* a handle for the tests and for a look from the console. It adds no way in: a page on this address can read the store anyway */
 window.HC={sent:function(){return sentRows().map(function(r){var w=sentWhat(r);return {k:r.k,at:r.at,how:r.how,box:r.box||'',ids:r.ids.slice(),who:sentWho(r),what:w[0],tone:w[1],old:!!r.old,undo:!r.box}})},sentLog:function(){return JSON.parse(JSON.stringify(SENT.all()))},
   dp:function(){return {can:DP.can(),busy:DP.busy(),prog:DP.prog()}},dpRest:function(){DP.rest()},ready:ready,counts:function(){return N},size:function(){return C.length},settings:function(){return S},shown:function(){return shown.map(function(c){return c.id})},get:function(id){var c=byId.get(id);return c?strip(c):null},where:function(){return {view:view,filter:filters.join(' + ')||'all',scope:scope.slice(),queue:queue,cur:cur,sort:sort,picked:sel.size}},
   box:function(){return OUT.box()},out:function(){return OUT.all},topics:function(){return BX.topics()},poll:function(){return BX.poll()},mapTag:mapTag,
   rv:function(){return {grp:rv.grp,ch:rv.ch,n:rv.n,picked:Array.from(rv.picked),batch:rv.batch,busy:rv.busy,arm:!!rv.arm,note:rv.note}},
-  bd:function(){return {today:N.bd,q:N.bdq,go:N.bdgo,list:buildBdays().map(function(c){return c.id})}},bdCalc:function(bd,now){return bdOff({bd:okBd(bd)},now)},bdFrom:bdFrom,takeIn:takeIn};
+  bd:function(){return {today:N.bd,q:N.bdq,go:N.bdgo,list:buildBdays().map(function(c){return c.id})}},bdCalc:function(bd,now){return bdOff({bd:okBd(bd)},now)},bdFrom:bdFrom,takeIn:takeIn,
+  sync:function(){return SY.info()},syncNow:function(){return SY.now()},syncOut:function(){return SY.outCount()},flushed:function(){return inQ(function(){return dirty.size?flushNow():null})}};
 })();
 &lt;/script&gt;
 &lt;/body&gt;

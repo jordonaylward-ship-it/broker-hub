@@ -8528,13 +8528,19 @@ function bdTouched(c,now){return !!c.lc&amp;&amp;dayNo(c.lc)===dayNo(now||Date.n
    from 18 Nov until build 94.
    30 Nov 2026: a check in burst to about 40 clients got no replies. He was told to say how they know him and ask one
    yes or no question, and said: &quot;No update my tenmplates for me please moving forward.&quot; So from build 94 each one
-   says who he is and how they met, then asks one yes or no question. Still no opt out line, by his call. */
+   says who he is and how they met, then asks one yes or no question. Still no opt out line, by his call.
+   6 Dec 2026, of the birthday messages: &quot;I want my name, license details and plant name in it so I'm valid to them.
+   Be like here are my details in case you lost my contact or something. And the message be more relatable like hey
+   been a while since we spoke about finance I had a note come up saying it's your birthday today so I wanted to send
+   some love.&quot; So from build 99 both say that, then his name, mobile, credit representative number with Ausloans Pty
+   Ltd and the licence in full, from ASIC's list. The text runs to three texts' worth and stays in plain letters, so
+   it goes as one message on their phone. */
 function defTpl(){return [
   {id:'t1',ch:'text',name:'Check in',body:&quot;Hey {First name},\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nAre you or anyone you know after a car?\n\nA quick yes or no is all good.&quot;},
   {id:'t2',ch:'text',name:'Still looking',body:&quot;Hey {First name},\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nStill after a car?\n\nA quick yes or no is all good.&quot;},
   {id:'e1',ch:'email',name:'Check in',subject:'Checking in',body:&quot;Hey {First name},\n\nHope you're going well!\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nAre you or anyone you know after a car? A quick yes or no is all good.\n\nSpeak soon&quot;},
-  {id:'tb1',ch:'text',k:'bday',name:'Happy birthday',body:&quot;Hey {First name},\n\nHappy birthday! Hope you have a great day.\n\nJordy, your loan specialist at Ausloans&quot;},
-  {id:'eb1',ch:'email',k:'bday',name:'Happy birthday',subject:'Happy birthday',body:&quot;Hey {First name},\n\nHappy birthday! Hope you have a great day.\n\nCheers&quot;}
+  {id:'tb1',ch:'text',k:'bday',name:'Happy birthday',body:&quot;Hey {First name},\n\nBeen a while since we spoke about finance. I had a note come up saying it's your birthday today, so I wanted to send some love. Happy birthday!\n\nHere are my details below in case you lost them since we last spoke.\n\nJordon Aylward, Finance Specialist\n0480 801 669\nCredit Representative 567679 of Ausloans Pty Ltd\nAustralian credit licence 383999&quot;},
+  {id:'eb1',ch:'email',k:'bday',name:'Happy birthday',subject:'Happy birthday',body:&quot;Hey {First name},\n\nBeen a while since we spoke about finance. I had a note come up saying it's your birthday today, so I wanted to send some love. Happy birthday!\n\nHere are my details below in case you lost them since we last spoke.\n\nJordon Aylward, Finance Specialist\n0480 801 669\nCredit Representative 567679 of Ausloans Pty Ltd\nAustralian credit licence 383999&quot;}
 ]}
 /* the three messages build 77 shipped with. A device that still holds one of them word for word gets the new words.
    One he has changed in any way is his, and is left alone */
@@ -8545,13 +8551,19 @@ var TPL77={t1:&quot;Hi {First name}, it's Jordy from Ausloans. Just checking in 
    for word gets the same words in short lines. One he has changed in any way is his, and is left alone */
 var TPL78={t1:&quot;Hey {First name}, it's Jordy from Ausloans. Hope you're going well! Just checking in to see if you need a car at the moment, or if a friend or family member does. If not, all good, just let me know either way.&quot;,
   t2:&quot;Hey {First name}, Jordy from Ausloans here. It's been a while so I thought I'd reach out. Are you still looking for a car, or do you know a friend or family member who is? If not, all good, just let me know either way.&quot;};
-/* the messages a device holds, with any that are still an old built in one word for word brought up to date */
+/* the two birthday messages as build 97 had them. A device that still holds one word for word gets the new words.
+   One he has changed in any way is his, and is left alone */
+var TPL97={tb1:&quot;Hey {First name},\n\nHappy birthday! Hope you have a great day.\n\nJordy, your loan specialist at Ausloans&quot;,
+  eb1:&quot;Hey {First name},\n\nHappy birthday! Hope you have a great day.\n\nCheers&quot;};
+/* the messages a device holds, with any that are still an old built in one word for word brought up to date.
+   tplFreshed says whether it changed one, so the new words can be kept and sent to his other devices */
+var tplFreshed=false;
 /* build 94, on his word of 30 Nov: the three built in messages take the new words once on every device, even one
    he had changed, since he asked for his messages to be updated. The mark tplRev keeps it to once, so anything he
    changes after that is his. A message he made himself is never touched */
 var TPL_REV=94;
 function tplNov30(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;t.ch===now[t.id].ch)t.body=now[t.id].body});return l}
-function tplFresh(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;typeof t.body==='string'&amp;&amp;(t.body===TPL77[t.id]||t.body===TPL78[t.id]))t.body=now[t.id].body});return l}
+function tplFresh(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;typeof t.body==='string'&amp;&amp;(t.body===TPL77[t.id]||t.body===TPL78[t.id]||t.body===TPL97[t.id])&amp;&amp;t.body!==now[t.id].body){t.body=now[t.id].body;tplFreshed=true}});return l}
 /* the two birthday messages, from build 97. A device that has none is given them. They cannot be deleted, so the
    Birthdays list always has words to send, and they are only ever offered there and on a card */
 function tplBd(l){defTpl().forEach(function(t){if(t.k!=='bday')return;var mine=null;l.forEach(function(x){if(x&amp;&amp;x.id===t.id)mine=x});if(mine)mine.k='bday';else l.push(t)});return l}
@@ -8562,7 +8574,7 @@ function loadS(){
   if(!Array.isArray(d.tags))d.tags=[];
   BASE_TAGS.forEach(function(t){if(d.tags.indexOf(t)&lt;0)d.tags.push(t)});
   if(!Array.isArray(d.tpl)||!d.tpl.length)d.tpl=defTpl();
-  else tplFresh(d.tpl);
+  else{tplFreshed=false;tplFresh(d.tpl);if(tplFreshed)d.tplMoved=1}     /* kept at once and sent to his other devices, from build 99 */
   if((+d.tplRev||0)&lt;TPL_REV){tplNov30(d.tpl);d.tplRev=TPL_REV;d.tplMoved=1}
   tplBd(d.tpl);
   if(!d.qtpl||typeof d.qtpl!=='object')d.qtpl={};
@@ -8848,6 +8860,7 @@ var SY=(function(){
     if(Array.isArray(s.tags)){S.tags=s.tags.filter(function(t){return typeof t==='string'&amp;&amp;t});BASE_TAGS.forEach(function(t){if(S.tags.indexOf(t)&lt;0)S.tags.push(t)})}
     if(typeof s.after==='string')S.after=TM[s.after]?s.after:'';
     applying=true;try{put({sj:sj()});saveS()}finally{applying=false}
+    tplFreshed=false;tplFresh(S.tpl);if(tplFreshed)saveS();      /* from build 99: old built in words from a device on an older build */
   }
   /* a deleted local import or restore: the list here is the list now, on every device */
   function replaced(){if(!joined())return;oClear().then(function(){put({up:1,pb:null});soon(300)}).catch(function(){})}
@@ -9104,6 +9117,7 @@ var SY=(function(){
   function start(){
     if(!can()||!code())return;
     if(!st().dev)put({dev:rnd(10)});
+    if(joined())saved();      /* from build 99: settings changed here while sync was not running, such as new built in words */
     /* a device that is not in the line yet says Getting your contacts from the first moment, never the empty screen.
        A window that does not get to talk goes back to the empty screen after two seconds if nothing has come */
     if(!joined()){pend=true;if(!C.length)draw();setTimeout(function(){if(!lead&amp;&amp;pend){pend=false;show();if(!C.length)draw()}},2000)}

@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-03T20:11:57.422Z",
+ "updated": "2026-12-05T01:50:53.899Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -137,6 +137,30 @@
  },
  "items": [
   {
+   "t": "RBA set to hold cash rate after year of five hikes",
+   "u": "https://www.savings.com.au/news/rba-set-to-hold-cash-rate-after-year-of-five-hikes",
+   "d": "2026-12-04",
+   "s": "Savings.com.au"
+  },
+  {
+   "t": "Will the RBA raise rates again?",
+   "u": "https://www.brokernews.com.au/news/breaking-news/will-the-rba-raise-rates-again-290434.aspx",
+   "d": "2026-12-04",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "AUSTRAC chief Brendan Thomas named ASIC deputy chair from January",
+   "u": "https://www.brokernews.com.au/news/breaking-news/austrac-chief-brendan-thomas-named-asic-deputy-chair-from-january-290433.aspx",
+   "d": "2026-12-04",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "Australia has a new cheapest dual-cab ute, and it has few safety nannies",
+   "u": "https://www.carexpert.com.au/car-news/australia-has-a-new-cheapest-dual-cab-ute-and-it-has-few-safety-nannies",
+   "d": "2026-12-04",
+   "s": "CarExpert"
+  },
+  {
    "t": "Australia edging closer to a rate cut as growth weakens",
    "u": "https://www.savings.com.au/news/australia-edging-closer-to-a-rate-cut-as-growth-weakens",
    "d": "2026-12-03",
@@ -165,6 +189,12 @@
    "u": "https://www.carexpert.com.au/car-news/vfacts-november-2026-new-vehicle-sales-rise-on-the-back-of-chinese-cars-evs",
    "d": "2026-12-03",
    "s": "CarExpert"
+  },
+  {
+   "t": "Australia edging closer to a rate cut as growth weakens",
+   "u": "https://www.savings.com.au/news/australia-edging-closer-to-a-rate-cut-as-growth-weakens",
+   "d": "2026-12-03",
+   "s": "Savings.com.au"
   },
   {
    "t": "Broker spotlight: helping Gen Z and millennials get into the market",
@@ -321,30 +351,6 @@
    "u": "https://datiuminsights.com.au/weekly-market-update-23rd-november-2026/",
    "d": "2026-11-22",
    "s": "Datium Insights"
-  },
-  {
-   "t": "RBA rate hike November 2026: Is your lender passing it on?",
-   "u": "https://www.savings.com.au/news/rba-rate-hike-nov-26",
-   "d": "2026-11-20",
-   "s": "Savings.com.au"
-  },
-  {
-   "t": "RBA rate hike November 2026: Is your lender passing it on?",
-   "u": "https://www.savings.com.au/news/rba-rate-hike-nov-26",
-   "d": "2026-11-20",
-   "s": "Savings.com.au"
-  },
-  {
-   "t": "Australian Broker Podcast: Wendy Brown dishes on Macquarie's growth and leading brokers",
-   "u": "https://www.brokernews.com.au/news/breaking-news/australian-broker-podcast-wendy-brown-dishes-on-macquaries-growth-and-leading-brokers-290349.aspx",
-   "d": "2026-11-20",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "OnDeck broker loans jump 155% as automation speeds approvals",
-   "u": "https://www.brokernews.com.au/news/breaking-news/ondeck-broker-loans-jump-155-as-automation-speeds-approvals-290352.aspx",
-   "d": "2026-11-20",
-   "s": "Australian Broker"
   }
  ],
  "errors": [

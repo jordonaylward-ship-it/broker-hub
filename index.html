@@ -5166,6 +5166,25 @@ function bhfParseOtherIncomes(raw){
 function okEmail(e){e=String(e||&quot;&quot;).trim();return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)&amp;&amp;!/@ausloans\.com\.au$/i.test(e)?e:&quot;&quot;}
 /* the client email in the lead text: inside the applicant block of a ZBot lead, never the spouse, landlord, employer or broker */
 function rawEmail(t){let s=String(t||&quot;&quot;);const a=s.search(/(^|\n)[ \t]*APPLICANTS?( 1)?[ \t]*(\n|$)/);if(a&gt;-1){s=s.slice(a);const z=s.slice(1).search(/\n[ \t]*(SPOUSE|PARTNER|EMPLOYMENTS?|EMPLOYER DETAILS|ADDRESSES|LANDLORD|REFERENCES?|GUARANTORS?|APPLICANTS 2)[ \t]*(\n|$)/);if(z&gt;-1)s=s.slice(0,z+1)}const re=/(?:^|\n)[ \t]*E-?mail(?:[ \t]+address)?[ \t]*\*?[ \t]*:?[ \t]*(?:\n[ \t]*)?([A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})/gi;let m;while((m=re.exec(s))){if(okEmail(m[1]))return m[1]}return &quot;&quot;}
+/* build 97: a client's birthday, left for the Contacts tool. The month and the day only, never the year, with the
+   mobile and the email so Contacts can tell whose it is. It stays on this device, in hub_contacts_in_v1, and
+   Contacts is told to look. A ZBot test lead never gets here */
+function hubBday(d){
+  try{
+    const s=String((d&amp;&amp;d.dob)||&quot;&quot;).trim();let m=s.match(/^(\d{1,2})\/(\d{1,2})\/\d{4}$/),dd=0,mm=0;
+    if(m){dd=+m[1];mm=+m[2]}else if((m=s.match(/^\d{4}-(\d{1,2})-(\d{1,2})/))){mm=+m[1];dd=+m[2]}else return;
+    if(!(mm&gt;=1&amp;&amp;mm&lt;=12&amp;&amp;dd&gt;=1&amp;&amp;dd&lt;=[31,29,31,30,31,30,31,31,30,31,30,31][mm-1]))return;
+    let p=String(d.phone||&quot;&quot;).replace(/[\s().\-]/g,&quot;&quot;);
+    p=/^04\d{8}$/.test(p)?&quot;+61&quot;+p.slice(1):/^614\d{8}$/.test(p)?&quot;+&quot;+p:/^4\d{8}$/.test(p)?&quot;+61&quot;+p:/^\+614\d{8}$/.test(p)?p:&quot;&quot;;
+    const e=String(d.email||&quot;&quot;).trim().toLowerCase(),em=/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)&amp;&amp;!/@ausloans\.com\.au$/.test(e)?e.slice(0,120):&quot;&quot;;
+    if(!p&amp;&amp;!em)return;
+    const K=&quot;hub_contacts_in_v1&quot;;let x=null;try{x=JSON.parse(localStorage.getItem(K)||&quot;null&quot;)}catch(_){}
+    const a=(x&amp;&amp;Array.isArray(x.a)?x.a:[]).filter(r=&gt;Array.isArray(r)&amp;&amp;!((p&amp;&amp;r[0]===p)||(em&amp;&amp;r[1]===em)));
+    a.push([p,em,(&quot;0&quot;+mm).slice(-2)+&quot;-&quot;+(&quot;0&quot;+dd).slice(-2),Date.now()]);
+    localStorage.setItem(K,JSON.stringify({v:1,a:a.slice(-300)}));
+    try{const bc=new BroadcastChannel(&quot;hub_contacts_v1&quot;);bc.postMessage({from:&quot;closer&quot;,kind:&quot;in&quot;});bc.close()}catch(_){}
+  }catch(_){}
+}
 function parseZinkText(raw){
   const d={};
   const grab=(patterns)=&gt;{for(const p of patterns){const m=raw.match(p);if(m&amp;&amp;m[1]&amp;&amp;m[1].trim())return m[1].trim()}return null};
@@ -7025,6 +7044,7 @@ const zbApply=(L,id)=&gt;{
   zbRef.current.raw=L.raw||d.clientName||&quot;ZBot lead&quot;;zbRef.current.d=d;
   setZinkRaw(zbRef.current.raw);
   setClientData(d);
+  if(L.kind!==&quot;test&quot;)hubBday(d);   // build 97: their birthday for Contacts, the month and the day only
   if(L.path)setPath(L.path);
   const zct=d.isCommercial?&quot;commercial&quot;:L.callType;   // build 95: a business applicant from ZBot is a business call
   setRes(prev=&gt;({...prev,...(zct?{callType:zct}:{}),...(L.productType?{productType:L.productType}:{})}));
@@ -7145,6 +7165,7 @@ return(
   const d=(zbRef.current.raw&amp;&amp;zinkRaw===zbRef.current.raw&amp;&amp;zbRef.current.d)?{...zbRef.current.d}:parseZinkText(zinkRaw);
   if(!okEmail(d.email)){const e=rawEmail(zinkRaw);if(e)d.email=e;else delete d.email}
   setClientData(d);
+  if(!(zbFrom&amp;&amp;zbFrom.test&amp;&amp;zinkRaw===zbRef.current.raw))hubBday(d);   // build 97: their birthday for Contacts, the month and the day only
   const consumerProducts=[&quot;unsecured_pl&quot;,&quot;secured_pl&quot;,&quot;vehicle&quot;,&quot;refinance&quot;,&quot;consolidation&quot;];
   const commercialProducts=[&quot;cashflow&quot;,&quot;equipment&quot;];
   let ct=null;
@@ -8229,6 +8250,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent}
 .inp{width:100%;background:var(--card2);border:1px solid transparent;border-radius:10px;padding:11px 12px;font-size:15px;outline:none;margin-bottom:8px;display:block}
 .inp:focus{border-color:var(--blue)}
 .inp::placeholder{color:var(--mut)}
+select.inp{-webkit-appearance:none;appearance:none}
 textarea.inp{min-height:140px;resize:vertical;line-height:1.45}
 .two-in{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .prog{height:6px;border-radius:3px;background:#3a3a3c;overflow:hidden;margin:6px 0 4px}
@@ -8389,6 +8411,8 @@ textarea.inp{min-height:140px;resize:vertical;line-height:1.45}
    83,000 contacts load as about 170 records and a tag put on all of them is 170 writes, not 83,000.
    A contact: id, f first name, l last name, p mobile as +61..., e email, b business, c created, lc last contacted,
    t tags, n notes, h history as [time, how] with how t text, e email, c call, m marked by hand, u updated.
+   From build 97: bd their birthday as MM-DD, the month and the day and never the year, and bs the day number of
+   the birthday a birthday message last went for.
    Fields that start with _ are worked out on load and never saved.
    Settings, his tag list and his messages are small and sit in localStorage under hub_contacts_v1. */
 (function(){
@@ -8441,6 +8465,55 @@ function normPhone(raw){
 function isMobile(p){return /^\+614\d{8}$/.test(String(p||''))}      /* the only kind of number the box will text */
 function okEmail(e){e=String(e||'').trim();return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)?e:''}
 
+/* ───────── birthdays, from build 97 ─────────
+   His words, 5 Dec 2026: &quot;I need to be tracking birthdays for clients. I haven't recorded the data so getting it
+   from zink will be my best bet moving forward. I need to have instead of follow ups I have happy birthday messages
+   and in it just a sign off of Ausloans your loan specialist or something.&quot;
+   A contact's birthday is kept as the month and the day, bd as MM-DD. The year is never kept, here or anywhere it
+   travels: a greeting needs the day, and a whole date of birth is not something to leave sitting in a browser.
+   Where it comes from:
+     the Sydney box, with a won lead, once the box sends it: an eighth thing on a won row
+     the Call Script, when a Zink page is pasted or a ZBot lead loads: it leaves the mobile, the email and MM-DD in
+     hub_contacts_in_v1 on this device, and takeIn further down puts it on whoever has that mobile
+     his own hand, on Edit details
+   A birthday already on a contact is never written over by the first two.
+   Follow up has a list, Birthdays: today first, then the last three days in case a weekend got in the way, then the
+   next thirty so he can see who is coming. Only today's are ticked for him, the last three days he can tick
+   himself, and the ones still to come cannot be ticked at all. A message that goes from that list, or one of the
+   birthday messages from a card, marks them as wished for this birthday, bs, and counts as a contact like any
+   other.
+   Dialpad is asked as it is for any text, for one reason: nobody gets two texts in a day. Contacts live on each
+   device, so his phone does not know what his computer sent, and he texts from Dialpad itself too. Someone already
+   texted or called today, from anywhere, is not ticked for him and their row says contacted today. He can still
+   tick them himself. Being in touch on an earlier day is no reason to skip a birthday, so that changes nothing. */
+var MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var BD_BACK=3,BD_AHEAD=30;
+function okBd(v){var m=String(v==null?'':v).match(/^(\d\d)-(\d\d)$/);if(!m)return '';var mo=+m[1],d=+m[2];return mo&gt;=1&amp;&amp;mo&lt;=12&amp;&amp;d&gt;=1&amp;&amp;d&lt;=[31,29,31,30,31,30,31,31,30,31,30,31][mo-1]?m[0]:''}
+/* a date of birth as the box, Zink or a file writes it, cut down to MM-DD. Day first when it is all numbers, as here */
+function bdFrom(v){
+  var s=String(v==null?'':v).trim(),m,z=function(n){return ('0'+(+n)).slice(-2)};
+  if(okBd(s))return s;
+  if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)))return okBd(z(m[2])+'-'+z(m[3]));
+  if((m=s.match(/^(\d{1,2})[\/.](\d{1,2})(?:[\/.]\d{2,4})?$/)))return okBd(z(m[2])+'-'+z(m[1]));
+  return '';
+}
+function bdName(bd){return okBd(bd)?(+bd.slice(3))+' '+MONTHS[+bd.slice(0,2)-1]:''}
+/* the day number of that birthday in year y. Someone born on 29 February has it on the 28th in a short year */
+function bdDay(bd,y){var mo=+bd.slice(0,2),d=+bd.slice(3);if(mo===2&amp;&amp;d===29&amp;&amp;new Date(y,1,29).getMonth()!==1)d=28;return Math.floor(Date.UTC(y,mo-1,d)/DAY)}
+/* days from today to their birthday when it is inside the last three days or the next thirty, otherwise null */
+function bdOff(c,now){
+  if(!c.bd)return null;
+  now=now||Date.now();var t=dayNo(now),y=new Date(now).getFullYear(),best=null;
+  for(var k=-1;k&lt;=1;k++){var o=bdDay(c.bd,y+k)-t;if(o&gt;=-BD_BACK&amp;&amp;o&lt;=BD_AHEAD&amp;&amp;(best===null||Math.abs(o)&lt;Math.abs(best)))best=o}
+  return best;
+}
+function bdWhen(o){return o===0?'Today':o===-1?'Yesterday':o&lt;0?(-o)+' days ago':o===1?'Tomorrow':'In '+o+' days'}
+/* wished already for the birthday that is o days from today */
+function bdDone(c,o,now){return !!c.bs&amp;&amp;o!==null&amp;&amp;c.bs===dayNo(now||Date.now())+o}
+function bdMark(c,at){at=at||Date.now();var o=bdOff(c,at);c.bs=dayNo(at)+(o===null?0:o)}
+/* texted, called or marked as contacted already today, from here or as Dialpad shows it */
+function bdTouched(c,now){return !!c.lc&amp;&amp;dayNo(c.lc)===dayNo(now||Date.now())}
+
 /* ───────── settings, tags and messages ───────── */
 /* His words, 18 Nov 2026: &quot;The message is lame, it needs to be more approachable as if I have worked with them before
    and Im just seeing if they need a car atm or a friend or family member need a car atm. and just say if not all good
@@ -8457,7 +8530,9 @@ function okEmail(e){e=String(e||'').trim();return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.t
 function defTpl(){return [
   {id:'t1',ch:'text',name:'Check in',body:&quot;Hey {First name},\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nAre you or anyone you know after a car?\n\nA quick yes or no is all good.&quot;},
   {id:'t2',ch:'text',name:'Still looking',body:&quot;Hey {First name},\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nStill after a car?\n\nA quick yes or no is all good.&quot;},
-  {id:'e1',ch:'email',name:'Check in',subject:'Checking in',body:&quot;Hey {First name},\n\nHope you're going well!\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nAre you or anyone you know after a car? A quick yes or no is all good.\n\nSpeak soon&quot;}
+  {id:'e1',ch:'email',name:'Check in',subject:'Checking in',body:&quot;Hey {First name},\n\nHope you're going well!\n\nJordy here from Ausloans, we spoke about car finance a while back.\n\nAre you or anyone you know after a car? A quick yes or no is all good.\n\nSpeak soon&quot;},
+  {id:'tb1',ch:'text',k:'bday',name:'Happy birthday',body:&quot;Hey {First name},\n\nHappy birthday! Hope you have a great day.\n\nJordy, your loan specialist at Ausloans&quot;},
+  {id:'eb1',ch:'email',k:'bday',name:'Happy birthday',subject:'Happy birthday',body:&quot;Hey {First name},\n\nHappy birthday! Hope you have a great day.\n\nCheers&quot;}
 ]}
 /* the three messages build 77 shipped with. A device that still holds one of them word for word gets the new words.
    One he has changed in any way is his, and is left alone */
@@ -8475,6 +8550,10 @@ var TPL78={t1:&quot;Hey {First name}, it's Jordy from Ausloans. Hope you're goin
 var TPL_REV=94;
 function tplNov30(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;t.ch===now[t.id].ch)t.body=now[t.id].body});return l}
 function tplFresh(l){var now={};defTpl().forEach(function(t){now[t.id]=t});l.forEach(function(t){if(t&amp;&amp;now[t.id]&amp;&amp;typeof t.body==='string'&amp;&amp;(t.body===TPL77[t.id]||t.body===TPL78[t.id]))t.body=now[t.id].body});return l}
+/* the two birthday messages, from build 97. A device that has none is given them. They cannot be deleted, so the
+   Birthdays list always has words to send, and they are only ever offered there and on a card */
+function tplBd(l){defTpl().forEach(function(t){if(t.k!=='bday')return;var mine=null;l.forEach(function(x){if(x&amp;&amp;x.id===t.id)mine=x});if(mine)mine.k='bday';else l.push(t)});return l}
+function isBd(id){for(var i=0;i&lt;S.tpl.length;i++)if(S.tpl[i].id===id)return S.tpl[i].k==='bday';return false}
 function loadS(){
   var d={v:1,tags:BASE_TAGS.slice(),tpl:null,after:'Three Months',view:'follow',sort:'recent',backupAt:0,changedAt:0,qtpl:{'sms:text':'t2'}};
   try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&amp;&amp;typeof o==='object')for(var k in o)d[k]=o[k]}catch(e){}
@@ -8483,6 +8562,7 @@ function loadS(){
   if(!Array.isArray(d.tpl)||!d.tpl.length)d.tpl=defTpl();
   else tplFresh(d.tpl);
   if((+d.tplRev||0)&lt;TPL_REV){tplNov30(d.tpl);d.tplRev=TPL_REV;d.tplMoved=1}
+  tplBd(d.tpl);
   if(!d.qtpl||typeof d.qtpl!=='object')d.qtpl={};
   if(d.after&amp;&amp;!TM[d.after])d.after='';
   /* won: application number -&gt; [the contact it became, when]. Kept four months, far longer than the box tells of a lead */
@@ -8506,6 +8586,8 @@ function firstOf(c){var f=String(c.f||'').trim().split(/\s+/)[0]||'';if(!f||/[\d
 function initials(c){var f=firstOf(c),l=String(c.l||'').trim();var a=(f||c._nm||'').charAt(0),b=(f&amp;&amp;l&amp;&amp;l.toLowerCase()!==String(c.f||'').trim().toLowerCase())?l.charAt(0):'';var s=(a+b).toUpperCase();return /^[A-Z]{1,2}$/.test(s)?s:'#'}
 function prep(c){
   if(!Array.isArray(c.t))c.t=[];if(!Array.isArray(c.h))c.h=[];
+  if(c.bd!==undefined){c.bd=okBd(c.bd);if(!c.bd)delete c.bd}
+  if(c.bs!==undefined&amp;&amp;!(c.bs&gt;0))delete c.bs;
   c._nm=nameOf(c);c._sk=c._nm.toLowerCase();
   var p=c.p||'';
   c._k=c._sk+' '+String(c.b||'').toLowerCase()+' '+String(c.e||'').toLowerCase()+' '+p.replace(/\D/g,'')+' '+(p.indexOf('+61')===0?'0'+p.slice(3):'');
@@ -8522,11 +8604,11 @@ function fill(s,c){return String(s||'').replace(/\{first name\}/gi,firstOf(c)||'
 /* ───────── storage ───────── */
 var DB=null,C=[],CHK=[],byId=new Map(),dirty=new Set(),N={};
 var ME=uid(),BC=null;
-try{BC=new BroadcastChannel(KEY);BC.onmessage=function(e){if(e&amp;&amp;e.data&amp;&amp;e.data.from!==ME)softReload()}}catch(e){}
+try{BC=new BroadcastChannel(KEY);BC.onmessage=function(e){if(e&amp;&amp;e.data&amp;&amp;e.data.from!==ME){if(e.data.kind==='in')bdInbox();else softReload()}}}catch(e){}
 function ping(){try{if(BC)BC.postMessage({from:ME})}catch(e){}}
 function openDB(){return new Promise(function(res,rej){var r;try{r=indexedDB.open(DBN,1)}catch(e){rej(e);return}r.onupgradeneeded=function(){r.result.createObjectStore('chunks')};r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
 function txDone(tx){return new Promise(function(res,rej){tx.oncomplete=function(){res()};tx.onerror=tx.onabort=function(){rej(tx.error||new Error('storage'))}})}
-function strip(c){var o={id:c.id};if(c.f)o.f=c.f;if(c.l)o.l=c.l;if(c.p)o.p=c.p;if(c.e)o.e=c.e;if(c.b)o.b=c.b;if(c.c)o.c=c.c;if(c.lc)o.lc=c.lc;if(c.t&amp;&amp;c.t.length)o.t=c.t;if(c.n)o.n=c.n;if(c.h&amp;&amp;c.h.length)o.h=c.h;if(c.u)o.u=c.u;if(c.dk)o.dk=c.dk;return o}
+function strip(c){var o={id:c.id};if(c.f)o.f=c.f;if(c.l)o.l=c.l;if(c.p)o.p=c.p;if(c.e)o.e=c.e;if(c.b)o.b=c.b;if(c.c)o.c=c.c;if(c.lc)o.lc=c.lc;if(c.t&amp;&amp;c.t.length)o.t=c.t;if(c.n)o.n=c.n;if(c.h&amp;&amp;c.h.length)o.h=c.h;if(c.u)o.u=c.u;if(c.dk)o.dk=c.dk;if(c.bd)o.bd=c.bd;if(c.bs)o.bs=c.bs;return o}
 function readAll(){
   var tx=DB.transaction('chunks','readonly'),st=tx.objectStore('chunks'),ks=st.getAllKeys(),vs=st.getAll();
   return txDone(tx).then(function(){
@@ -8559,8 +8641,63 @@ function replaceAll(list){   /* import into an empty tool, or a restore */
   S.changedAt=Date.now();saveS();
   return txDone(tx).then(ping);
 }
+/* birthdays the Call Script left for this tool, from build 97, see the birthdays note near the top. Each is
+   [mobile, email, MM-DD, when]. One is used once its person is here and waits up to 120 days for them, 300 at most.
+   The mobile decides whose it is. The email only counts when one person has it and they have no mobile of their
+   own to say otherwise, since a couple often share an email. A birthday already on a contact stays as it is */
+var INK='hub_contacts_in_v1';
+function bdWho(p,e){
+  var i,c,byE=[];
+  if(p)for(i=0;i&lt;C.length;i++)if(C[i].p===p)return C[i];
+  if(e){e=e.toLowerCase();for(i=0;i&lt;C.length;i++){c=C[i];if(c.e&amp;&amp;c.e.toLowerCase()===e)byE.push(c)}}
+  return byE.length===1&amp;&amp;(!p||!byE[0].p)?byE[0]:null;
+}
+function takeIn(){
+  var x=null,now=Date.now(),keep=[],n=0;
+  try{x=JSON.parse(localStorage.getItem(INK)||'null')}catch(e){}
+  if(!x||!Array.isArray(x.a)||!x.a.length)return 0;
+  x.a.forEach(function(r){
+    if(!Array.isArray(r))return;
+    var p=isMobile(r[0])?String(r[0]):'',e=okEmail(r[1]).slice(0,120),bd=okBd(r[2]),at=+r[3]||0;
+    if(!bd||(!p&amp;&amp;!e)||!(now-at&lt;120*DAY))return;
+    var c=bdWho(p,e);
+    if(!c){keep.push([p,e,bd,at]);return}
+    if(!c.bd){c.bd=bd;touch(c);n++}
+  });
+  try{if(keep.length)localStorage.setItem(INK,JSON.stringify({v:1,a:keep.slice(-300)}));else localStorage.removeItem(INK)}catch(e){}
+  if(n){flush().catch(function(){});recount()}
+  return n;
+}
+/* the Call Script says it has just left one. The screen follows, unless he is in the middle of something */
+function bdInbox(){
+  if(!DB||!takeIn()||$('ov').classList.contains('on'))return;
+  if(view==='rev'){rvRefresh();cardFollow();return}
+  var a=document.activeElement;
+  if(cur&amp;&amp;byId.get(cur)){readDraft();keepNotes(byId.get(cur))}
+  draw(!(a&amp;&amp;/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&amp;&amp;a.id!=='q'));
+}
+/* birthdays from the Sydney box for clients it never won: the back fill out of his Zink, once the box is built to
+   send it. The message is {v:1, kind:'bdays', list:[[mobile, email, MM-DD], ...]}, and the first 200 rows of one
+   are read. They come in through the same door as the Call Script's, so the same rules hold: the mobile decides
+   whose it is, a birthday that is there is kept, and one for nobody here waits 120 days in case they are added.
+   A whole date of birth is cut down to the month and the day before anything is kept */
+function applyBdays(o){
+  var list=Array.isArray(o.list)?o.list:[],now=Date.now(),x=null,a,n=0;
+  try{x=JSON.parse(localStorage.getItem(INK)||'null')}catch(e){}
+  a=x&amp;&amp;Array.isArray(x.a)?x.a.filter(function(r){return Array.isArray(r)}):[];
+  list.slice(0,200).forEach(function(r){
+    if(!Array.isArray(r))return;
+    var p=normPhone(r[0]),e=okEmail(r[1]).slice(0,120).toLowerCase(),bd=bdFrom(r[2]);
+    if(!isMobile(p))p='';
+    if(!bd||(!p&amp;&amp;!e))return;
+    a=a.filter(function(y){return !((p&amp;&amp;y[0]===p)||(e&amp;&amp;y[1]===e))});a.push([p,e,bd,now]);n++;
+  });
+  if(!n)return;
+  try{localStorage.setItem(INK,JSON.stringify({v:1,a:a.slice(-300)}))}catch(e){return}
+  bdInbox();
+}
 var reloadT=null;
-function softReload(){clearTimeout(reloadT);reloadT=setTimeout(function(){if(dirty.size)return;S=loadS();scopeLoad();readAll().then(function(){Q=Q.map(function(c){return byId.get(c.id)}).filter(Boolean);if(cur&amp;&amp;!byId.get(cur))cur=null;recount();var a=document.activeElement;draw(!(a&amp;&amp;/^(TEXTAREA|INPUT)$/.test(a.tagName)&amp;&amp;a.id!=='q'))})},400)}
+function softReload(){clearTimeout(reloadT);reloadT=setTimeout(function(){if(dirty.size)return;S=loadS();scopeLoad();readAll().then(function(){takeIn();Q=Q.map(function(c){return byId.get(c.id)}).filter(Boolean);if(cur&amp;&amp;!byId.get(cur))cur=null;recount();var a=document.activeElement;draw(!(a&amp;&amp;/^(TEXTAREA|INPUT)$/.test(a.tagName)&amp;&amp;a.id!=='q'))})},400)}
 
 /* ───────── the Sydney box: texts sent for him through Zink and Dialpad ─────────
    BX talks to the Lead Autopilot on the Sydney box the way the Call Script's Send intro does: small messages on the
@@ -8597,6 +8734,9 @@ function softReload(){clearTimeout(reloadT);reloadT=setTimeout(function(){if(dir
                                                 intro texted at], times in milliseconds, 0 for no intro yet. Said
                                                 when a lead is new or has changed, and all of them again in answer
                                                 to a hello once the last whole list is five hours old
+                                                From build 97 a row may carry an eighth thing, their birthday as
+                                                MM-DD, the month and the day. A box that sends a whole date of
+                                                birth there is read too, and only the month and the day are kept
    Nothing with a number in it is posted until the box has answered a hello in the last two minutes, so a number
    never sits on a relay nobody is listening to. Test mode belongs to the box: it texts his own mobile, says so in
    test:true, and then nothing here is marked as contacted. A device with no pair code never calls the relay.
@@ -8684,6 +8824,8 @@ var BX=(function(){
       if(on)on('won',o);
     }else if(o.kind==='seen'){
       if(on)on('seen',o);
+    }else if(o.kind==='bdays'){
+      if(on)on('bdays',o);                /* build 97: birthdays out of his Zink, see applyBdays */
     }
   }
   /* everything heard, down the live line or from a look, is dealt with one at a time in the order it came, so the
@@ -8760,7 +8902,7 @@ function applySaid(o){
     if(!cid||(had&amp;&amp;!had[2]))return;      /* the first word stands. Only a gap that was filled in at the end can still be put right */
     b.done[cid]=[st,String(d[2]||'').slice(0,140)];n++;
     var c=byId.get(cid);
-    if(c&amp;&amp;!test&amp;&amp;st!=='no'){logContact(c,'t',at);if(view==='follow')fin.add(cid)}
+    if(c&amp;&amp;!test&amp;&amp;st!=='no'){logContact(c,'t',at);if(b.bd)bdMark(c,at);if(view==='follow')fin.add(cid)}
   });
   if(n){b.test=test;b.last=Date.now()}
   if(o.end===true){b.ids.forEach(function(cid){if(!b.done[cid]){b.done[cid]=['no',String(o.why||'').slice(0,140),1];n++}});b.end=1;if(o.why&amp;&amp;b.why!==String(o.why).slice(0,140)){b.why=String(o.why).slice(0,140);n++}}
@@ -8777,6 +8919,7 @@ BX.on(function(kind,o){
   if(kind==='said'){applySaid(o);return}
   if(kind==='won'){applyWon(o);return}
   if(kind==='seen'){DP.take(o);return}
+  if(kind==='bdays'){applyBdays(o);return}
   DP.here();DP.auto(dpScreen());
   rv.dead=false;
   if(view==='rev'){rvPaint();cardFollow();return}
@@ -8914,7 +9057,8 @@ var DP=(function(){
     rest:function(){lastAuto=0;rest=0;gone=false;later={};clearTimeout(again);again=null}};
 })();
 /* who is on screen in a list Dialpad is asked about */
-function dpScreen(){return view==='rev'?rv.list:(view==='follow'&amp;&amp;(queue==='due'||queue==='sms'))?Q:[]}
+/* In Birthdays that is whoever could be texted now: today's and the last three days. Not the ones still to come */
+function dpScreen(){return view==='rev'?(rv.grp==='bday'?rv.list.filter(function(c){var o=bdOff(c);return o!==null&amp;&amp;o&lt;=0&amp;&amp;!bdDone(c,o)}):rv.list):(view==='follow'&amp;&amp;(queue==='due'||queue==='sms'))?Q:[]}
 /* after answers from Dialpad. Whoever turned out to be in touch already is unticked in Review and reads Done in
    Follow up, he is told, and the lists and the numbers follow. A send that was one press from going is stood down,
    since the list it was for has changed */
@@ -8922,8 +9066,10 @@ function dpSync(ids,quiet){
   var n=ids.length;
   if(n){
     recount();flush().catch(function(){});
-    ids.forEach(function(id){rv.picked.delete(id);if(view==='follow')fin.add(id)});
-    if(!quiet)toast(plural(n,'client')+' already in touch in Dialpad');
+    /* build 97: in Birthdays only a contact today unticks someone. An earlier day is no reason to skip a birthday */
+    var bdv=view==='rev'&amp;&amp;rv.grp==='bday',hit=bdv?ids.filter(function(id){var c=byId.get(id);return !!c&amp;&amp;bdTouched(c)}):ids;
+    hit.forEach(function(id){rv.picked.delete(id);if(view==='follow')fin.add(id)});
+    if(!quiet&amp;&amp;hit.length)toast(plural(hit.length,'client')+(bdv?' already contacted today':' already in touch in Dialpad'));
   }
   if(view==='rev'){
     if(!$('rvGo'))return;
@@ -8963,7 +9109,7 @@ function applyWon(o){
   list.slice(0,60).forEach(function(e){
     if(!Array.isArray(e))return;
     var app=String(e[0]==null?'':e[0]).replace(/\D/g,'').slice(0,12);if(!app)return;
-    var f=clipName(e[1]),l=clipName(e[2]),p=isMobile(e[3])?String(e[3]):'',em=okEmail(e[4]).slice(0,120),won=Math.min(+e[5]||now,now),txt=Math.min(+e[6]||0,now);
+    var f=clipName(e[1]),l=clipName(e[2]),p=isMobile(e[3])?String(e[3]):'',em=okEmail(e[4]).slice(0,120),won=Math.min(+e[5]||now,now),txt=Math.min(+e[6]||0,now),bd=bdFrom(e[7]);
     if(!f||(!p&amp;&amp;!em))return;
     var had=W[app],c=byId.get(had?had[0]:'z'+app)||null;
     if(had&amp;&amp;!c)return;                                   /* he deleted them: they stay deleted */
@@ -8979,10 +9125,14 @@ function applyWon(o){
       if(!c.l&amp;&amp;l){c.l=l;gap=true}
       if(gap){prep(c);touch(c);changed++}
     }
+    /* build 97: their birthday, when the box sends it. Only onto the contact this lead made, or one with the same
+       mobile, and never over one that is there */
+    if(bd&amp;&amp;!c.bd&amp;&amp;(c.id==='z'+app||(p&amp;&amp;c.p===p)||bdWho(p,em)===c)){c.bd=bd;touch(c);changed++}
     if(!had)W[app]=[c.id,now];
     if(txt&gt;(c.lc||0)+60000){logContact(c,'t',txt);changed++}
   });
   saveS();
+  if(added)takeIn();
   if(!added&amp;&amp;!changed)return;
   sortAll();flush().catch(function(){});recount();
   if(C.length===added)scopeStart();                    /* the first contacts this device has ever held */
@@ -9038,7 +9188,8 @@ async function cardSend(c){
   var words=fill(plain(draft.text.trim()),c);if(!words){drawSide();return}
   var id=BX.rid(),ok=await BX.send({v:1,kind:'texts',id:id,at:Date.now(),mode:b.mode,list:[[c.p,words]]});
   if(ok!==true){toast(ok==='big'?'That text is too long to send':'Could not reach the relay. Nothing was sent');if(here())drawSide();return}
-  OUT.add(id,{at:Date.now(),ids:[c.id],done:{},end:0,test:b.mode!=='live'});card.sent[c.id]=id;
+  var rec={at:Date.now(),ids:[c.id],done:{},end:0,test:b.mode!=='live'};if(isBd(draft.tid))rec.bd=1;
+  OUT.add(id,rec);card.sent[c.id]=id;
   if(here())drawSide();
 }
 
@@ -9047,7 +9198,7 @@ var countedOn=0;
 function recount(){
   var now=Date.now(),eod=endOfDay(now),soon=eod+30*DAY,wk=now-7*DAY;countedOn=dayNo(now);
   var sp=scope.length?passAll(scope):null;                /* N.q is the same four counts for who the tabs let in */
-  N={all:C.length,tag:{},ready:{},due:0,soon:0,never:0,nophone:0,noemail:0,untagged:0,notimer:0,week:0,sms:0,q:{due:0,soon:0,week:0,sms:0}};
+  N={all:C.length,tag:{},ready:{},due:0,soon:0,never:0,nophone:0,noemail:0,untagged:0,notimer:0,week:0,sms:0,bd:0,bdq:0,bdgo:0,q:{due:0,soon:0,week:0,sms:0}};
   for(var i=0;i&lt;C.length;i++){
     var c=C[i],t=c.t,dn=false,tm='',sm=false;
     for(var j=0;j&lt;t.length;j++){N.tag[t[j]]=(N.tag[t[j]]||0)+1;if(t[j]===DNC)dn=true;else if(t[j]===SMSR)sm=true;else if(TM[t[j]])tm=t[j]}
@@ -9057,6 +9208,9 @@ function recount(){
     if(!c.p)N.nophone++;if(!c.e)N.noemail++;
     if(sm&amp;&amp;!dn&amp;&amp;c.p){N.sms++;if(!sp||sp(c))N.q.sms++}
     if(tm&amp;&amp;!dn){var d=addMonths(c.lc||c.c||c.u||now,TM[tm]);if(d&lt;=eod){N.due++;N.ready[tm]=(N.ready[tm]||0)+1;if(!sp||sp(c))N.q.due++}else if(d&lt;=soon){N.soon++;if(!sp||sp(c))N.q.soon++}}
+    /* a birthday today, not wished yet. bdq is the same for who the tabs let in, and bdgo is who of those a text
+       could go to now: a mobile, and not in touch already today */
+    if(c.bd&amp;&amp;!dn&amp;&amp;bdOff(c,now)===0&amp;&amp;!bdDone(c,0,now)){N.bd++;if(!sp||sp(c)){N.bdq++;if(isMobile(c.p)&amp;&amp;!bdTouched(c,now))N.bdgo++}}
   }
 }
 
@@ -9209,7 +9363,7 @@ function draw(sideToo){
    due count is for who the tabs let in, so it always matches the number on All due */
 function drawSub(){
   var due=view==='all'?N.due:N.q.due;
-  $('sub').textContent=!C.length?'':plural(N.all,'contact')+(view==='all'&amp;&amp;(filters.length||q)?' · '+num(shown.length)+' showing':due?' · '+num(due)+' due now':'');
+  $('sub').textContent=!C.length?'':plural(N.all,'contact')+(view==='all'&amp;&amp;(filters.length||q)?' · '+num(shown.length)+' showing':due?' · '+num(due)+' due now':'')+((view==='all'?N.bd:N.bdq)?' · '+plural(view==='all'?N.bd:N.bdq,'birthday')+' today':'');
 }
 function drawStart(){
   $('vStart').innerHTML='&lt;div class=&quot;empty&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;rect x=&quot;4&quot; y=&quot;3&quot; width=&quot;16&quot; height=&quot;18&quot; rx=&quot;2.5&quot;/&gt;&lt;circle cx=&quot;12&quot; cy=&quot;10&quot; r=&quot;2.6&quot;/&gt;&lt;path d=&quot;M7.8 17a4.3 4.3 0 0 1 8.4 0&quot;/&gt;&lt;/svg&gt;&lt;b&gt;No contacts on this device yet&lt;/b&gt;'
@@ -9243,7 +9397,7 @@ function scopeChips(list,skip){
     +show.map(function(x){return '&lt;button class=&quot;chip'+(scope.indexOf('tag:'+x)&gt;=0?' on':'')+'&quot; data-f=&quot;tag:'+h(x)+'&quot;&gt;'+h(x)+'&lt;i&gt;'+num(n[x]||0)+'&lt;/i&gt;&lt;/button&gt;'}).join('')
     +(tags.length&gt;6?'&lt;button class=&quot;chip&quot; data-f=&quot;__more&quot;&gt;More&lt;/button&gt;':'');
 }
-function scopeList(){if(view!=='rev')return {list:buildQueue(queue),skip:queue==='sms'?[SMSR]:[]};var seen=new Set(rvL.due);return {list:rvL.due.concat(rvL.sms.filter(function(c){return !seen.has(c)})),skip:RVSKIP}}
+function scopeList(){if(view!=='rev')return {list:buildQueue(queue),skip:queue==='sms'?[SMSR]:[]};var seen=new Set(rvL.due),more=rvL.sms.filter(function(c){return !seen.has(c)});more.forEach(function(c){seen.add(c)});return {list:rvL.due.concat(more,rvL.bday.filter(function(c){return !seen.has(c)})),skip:RVSKIP}}
 function sheetScope(){
   var x=scopeList(),n=tagTally(x.list),tags=myBooks().concat(scopeTags(n,x.skip));
   scope.forEach(function(f){var t=f.slice(4);if(tags.indexOf(t)&lt;0)tags.push(t)});
@@ -9309,18 +9463,28 @@ var rV=null,rvB={};
 /* rvL is everyone due and everyone tagged SMS Ready, whatever tabs are on, read fresh from the contacts by rvFresh.
    The who tabs are counted from it, and the list on screen is cut from it. The timers and SMS Ready are the second
    row of tabs here, so they are left out of the who row. */
-var rvL={due:[],sms:[]},RVSKIP=TIMERS.map(function(t){return t.n}).concat([SMSR]);
-function rvFresh(){rvL={due:buildQueue('due'),sms:buildQueue('sms')};rv.list=rvBuild()}
+var rvL={due:[],sms:[],bday:[]},RVSKIP=TIMERS.map(function(t){return t.n}).concat([SMSR]);
+/* everyone with a birthday in the last three days or the next thirty who has not been wished for it: today first,
+   then the days just gone, then who is coming, soonest first */
+function buildBdays(){
+  var now=Date.now(),out=[],i,c,o;
+  for(i=0;i&lt;C.length;i++){c=C[i];if(!c.bd||has(c,DNC))continue;o=bdOff(c,now);if(o===null||bdDone(c,o,now))continue;out.push([o===0?0:o&lt;0?-o:10+o,c])}
+  out.sort(function(a,b){return a[0]-b[0]});
+  return out.map(function(x){return x[1]});
+}
+function rvFresh(){rvL={due:buildQueue('due'),sms:buildQueue('sms'),bday:buildBdays()};rv.list=rvBuild()}
 function rvGroups(){
   var sp=passAll(scope),due=rvL.due.filter(sp),n={},g=[['due','All due',due.length]];
   due.forEach(function(c){var t=timerOf(c);n[t]=(n[t]||0)+1});
   TIMERS.forEach(function(t){if(n[t.n])g.push(['tm:'+t.n,t.n,n[t.n]])});
   var sms=rvL.sms.filter(sp).length;if(sms)g.push(['sms',SMSR,sms]);
+  /* Birthdays, from build 97. It is there while anyone is on its list, and the number is who has one today */
+  var bl=rvL.bday.filter(sp);if(bl.length||rv.grp==='bday')g.push(['bday','Birthdays',bl.filter(function(c){return bdOff(c)===0}).length]);
   return g;
 }
-function rvGroupPick(){var g=rvGroups();if(!g.some(function(x){return x[0]===rv.grp&amp;&amp;x[2]&gt;0}))rv.grp=(g.filter(function(x){return x[2]&gt;0})[0]||g[0])[0]}
+function rvGroupPick(){var g=rvGroups();if(!g.some(function(x){return x[0]===rv.grp&amp;&amp;(x[2]&gt;0||(x[0]==='bday'&amp;&amp;rvL.bday.length&gt;0))}))rv.grp=(g.filter(function(x){return x[2]&gt;0})[0]||g[0])[0]}
 function rvBuild(){
-  var list=(rv.grp==='sms'?rvL.sms:rvL.due).filter(passAll(scope));
+  var list=(rv.grp==='sms'?rvL.sms:rv.grp==='bday'?rvL.bday:rvL.due).filter(passAll(scope));
   if(rv.grp.indexOf('tm:')===0){var t=rv.grp.slice(3);list=list.filter(function(c){return has(c,t)})}
   /* the burst he just sent stays on top of the list with what became of each one, until he moves on */
   var b=rv.batch?OUT.get(rv.batch):null;
@@ -9331,19 +9495,24 @@ function rvState(c){var st=rv.batch?OUT.state(rv.batch,c.id):null;return st||(rv
 function rvReach(c){return rv.ch==='text'?isMobile(c.p):!!c.e}
 function rvCan(c){
   if(!rvReach(c))return false;
+  if(rv.grp==='bday'){var bo=bdOff(c);if(bo===null||bo&gt;0)return false}      /* a birthday still to come cannot be sent yet */
   var st=rvState(c);
   return !(st&amp;&amp;(st[0]==='wait'||((st[0]==='sent'||st[0]==='maybe')&amp;&amp;!st[2])));
 }
 /* ticks the first 10, 20 or 50 who can be sent to. Someone the burst on screen already tried and could not reach
    is left for him to tick himself, so one bad number is not offered again every time */
-function rvAuto(){rv.hand=false;rv.picked=new Set();var wk=Date.now()-7*DAY;for(var i=0,k=0;i&lt;rv.list.length&amp;&amp;k&lt;rv.n;i++){var c=rv.list[i],st=rvState(c);if(rv.grp==='sms'&amp;&amp;c.lc&gt;=wk)continue;if(rvCan(c)&amp;&amp;!(st&amp;&amp;!st[2])){rv.picked.add(c.id);k++}}}
+function rvAuto(){rv.hand=false;rv.picked=new Set();var wk=Date.now()-7*DAY;for(var i=0,k=0;i&lt;rv.list.length&amp;&amp;k&lt;rv.n;i++){var c=rv.list[i],st=rvState(c);if(rv.grp==='sms'&amp;&amp;c.lc&gt;=wk)continue;if(rv.grp==='bday'&amp;&amp;(bdOff(c)!==0||bdTouched(c)))continue;if(rvCan(c)&amp;&amp;!(st&amp;&amp;!st[2])){rv.picked.add(c.id);k++}}}
 function rvPickedList(){return rv.list.filter(function(c){return rv.picked.has(c.id)&amp;&amp;rvCan(c)})}
-function rvKey(){return 'rv:'+(rv.grp==='sms'?'sms':'due')+':'+rv.ch}
+function rvGk(){return rv.grp==='sms'?'sms':rv.grp==='bday'?'bday':'due'}
+function rvKey(){return 'rv:'+rvGk()+':'+rv.ch}
+/* the messages the send panel offers: the birthday ones in Birthdays and nowhere else, so a check in can never go
+   out as a birthday message or the other way round */
+function rvTpls(ch){var b=rv.grp==='bday';return tplList(ch).filter(function(t){return (t.k==='bday')===b})}
 /* the message Follow up opens on for a channel: the one he last picked there, and for a text to the SMS Ready
    group his Still looking text */
-function rvWant(ch){return S.qtpl['rv:'+(rv.grp==='sms'?'sms':'due')+':'+ch]||(ch==='text'&amp;&amp;rv.grp==='sms'?'t2':'')}
+function rvWant(ch){return S.qtpl['rv:'+rvGk()+':'+ch]||(rv.grp==='bday'?(ch==='text'?'tb1':'eb1'):ch==='text'&amp;&amp;rv.grp==='sms'?'t2':'')}
 function rvLoad(tid){
-  var l=tplList(rv.ch),want=tid||rvWant(rv.ch),t=null;
+  var l=rvTpls(rv.ch),want=tid||rvWant(rv.ch),t=null;
   l.forEach(function(x){if(x.id===want)t=x});if(!t)t=l[0]||null;
   rv.tid=t?t.id:'';rv.words=t?t.body:'';rv.subject=t&amp;&amp;t.ch==='email'?(t.subject||''):'';
 }
@@ -9351,7 +9520,13 @@ function rvDisarm(){rv.arm=0;clearTimeout(rv.armT)}
 function rvSay(msg){rv.note=msg||''}
 function openRev(){
   rvDisarm();rv.note='';rv.batch='';rv.busy='';rv.mail=null;
-  rvB=OUT.busy();rvFresh();rvGroupPick();rvFresh();rvLoad();rvAuto();draw();rvWake();
+  rvB=OUT.busy();rvFresh();
+  /* a birthday today comes first: once a day on a device, when there is someone a birthday text could go to,
+     Follow up opens on Birthdays. After that it opens where he left it. The day is kept with his settings, so
+     a phone that loads the page again does not land there a second time */
+  if(dayNo(Date.now())!==countedOn)recount();
+  if(N.bdgo&amp;&amp;S.bdDay!==dayNo(Date.now())){rv.grp='bday';S.bdDay=dayNo(Date.now());saveS()}
+  rvGroupPick();rvFresh();rvLoad();rvAuto();draw();rvWake();
 }
 /* asks the box whether it is there. Only a paired device ever does, and by itself no more than once a minute,
    so flicking between the tabs cannot use up the relay's allowance. A tap on the light always asks, and asks the
@@ -9361,7 +9536,7 @@ function rvWake(force){
   if(!BX.paired()||!BX.can()||rv.checking||(rv.rest&amp;&amp;!force))return;
   rv.rest=true;setTimeout(function(){rv.rest=false},60000);
   rv.checking=true;rvPaint();
-  askBox(!!force).then(function(b){rv.checking=false;rv.dead=!b;if(view==='rev'){rvPaint();if(b)DP.auto(rv.list,!!force)}});
+  askBox(!!force).then(function(b){rv.checking=false;rv.dead=!b;if(view==='rev'){rvPaint();if(b)DP.auto(dpScreen(),!!force)}});
 }
 function rvBox(){
   if(!BX.paired())return {k:'pair',t:'Pair ZBot in the Call Script'};
@@ -9375,34 +9550,42 @@ function rvBox(){
 }
 function rowR(c,i,H){
   var st=rvState(c),can=rvCan(c),on=rv.picked.has(c.id)&amp;&amp;can,right,cls='st',sub=c.lc?'Last contacted '+ago(c.lc).toLowerCase():'Never contacted';
+  var bo=rv.grp==='bday'?bdOff(c):null;
+  if(rv.grp==='bday'&amp;&amp;c.bd)sub='Birthday '+bdName(c.bd)+(bo!==null&amp;&amp;!rvReach(c)?', '+bdWhen(bo).toLowerCase():'')+(!st&amp;&amp;bo!==null&amp;&amp;bo&lt;=0&amp;&amp;bdTouched(c)?', contacted today':'');
   if(st){
     right=st[0]==='wait'?'Sending':st[0]==='sent'?(st[2]?'Test sent':'Sent'):st[0]==='maybe'?'Check Dialpad':st[0]==='lost'?'No answer':'Not sent';
     cls+=st[0]==='sent'?' ok':st[0]==='no'?' bad':' wait';
     if(st[0]==='no'&amp;&amp;st[1])sub=st[1];
   }
   else if(!rvReach(c))right=rv.ch==='text'?'No mobile':'No email';
+  else if(rv.grp==='bday'){right=bo===null?'':bdWhen(bo);cls=bo===0?'due late':'due'}
   else if(rv.grp==='sms')right=c.lc?ago(c.lc):'Never';
   else{right=dueWords(dueAt(c));cls='due late'}
   var head='&lt;div class=&quot;row rcols'+(can?'':' off')+(c.id===cur?' cur':'')+'&quot; data-id=&quot;'+h(c.id)+'&quot; style=&quot;height:'+H+'px&quot;&gt;&lt;button class=&quot;ck'+(on?' on':'')+'&quot; aria-label=&quot;Pick&quot;&gt;&lt;/button&gt;&lt;div class=&quot;two&quot;&gt;&lt;b&gt;'+h(c._nm)+'&lt;/b&gt;&lt;span&gt;'+h(sub)+'&lt;/span&gt;&lt;/div&gt;';
   if(compact())return head+'&lt;div class=&quot;'+cls+' r&quot;&gt;'+h(right)+'&lt;/div&gt;&lt;/div&gt;';
   return head+'&lt;div class=&quot;pills&quot;&gt;'+pills(c,3)+'&lt;/div&gt;&lt;div class=&quot;'+cls+' r&quot;&gt;'+h(right)+'&lt;/div&gt;&lt;/div&gt;';
 }
-function rvChipsDraw(){var x=scopeList();$('rvScope').innerHTML=scopeChips(x.list,x.skip);$('rvChips').innerHTML=rvGroups().map(function(x){return '&lt;button class=&quot;chip'+(x[0]===rv.grp?' on':'')+'&quot; data-g=&quot;'+h(x[0])+'&quot;&gt;'+h(x[1])+'&lt;i&gt;'+num(x[2])+'&lt;/i&gt;&lt;/button&gt;'}).join('')}
+function rvChipsDraw(){var x=scopeList();$('rvScope').innerHTML=scopeChips(x.list,x.skip);$('rvChips').innerHTML=rvGroups().map(function(x){return '&lt;button class=&quot;chip'+(x[0]===rv.grp?' on':'')+'&quot; data-g=&quot;'+h(x[0])+'&quot;&gt;'+h(x[1])+'&lt;i&gt;'+num(x[2])+'&lt;/i&gt;&lt;/button&gt;'}).join('');
+  /* build 97: the row of tabs follows the one that is on, when that changes. On a phone the row scrolls sideways and
+     Birthdays is the last in it, so landing there would leave the lit tab off the screen */
+  var r=$('rvChips'),on=r.querySelector('.chip.on'),rb=r.getBoundingClientRect();
+  if(on&amp;&amp;rb.width&gt;0&amp;&amp;rvChipsDraw.g!==rv.grp){rvChipsDraw.g=rv.grp;var ob=on.getBoundingClientRect();if(ob.right&gt;rb.right-8)r.scrollLeft+=ob.right-rb.right+12;else if(ob.left&lt;rb.left+8)r.scrollLeft-=rb.left-ob.left+12}
+}
 function drawRevList(){
   shown=rv.list;
   var live=new Set(rv.list.map(function(c){return c.id}));
   rv.picked.forEach(function(id){var c=byId.get(id);if(!live.has(id)||!c||!rvCan(c))rv.picked.delete(id)});
   var n=rv.picked.size,todo=rv.list.filter(function(c){var st=rvState(c);return !(st&amp;&amp;!st[2]&amp;&amp;(st[0]==='sent'||st[0]==='maybe'))}).length;
-  $('rvHead').innerHTML='&lt;button class=&quot;ck'+(n?' on':'')+'&quot; data-a=&quot;rv-all&quot; aria-label=&quot;Pick or clear&quot;&gt;&lt;/button&gt;&lt;div&gt;Name&lt;/div&gt;&lt;div&gt;Tags&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;'+(rv.grp==='sms'?'Last contacted':'Due')+'&lt;/div&gt;';
+  $('rvHead').innerHTML='&lt;button class=&quot;ck'+(n?' on':'')+'&quot; data-a=&quot;rv-all&quot; aria-label=&quot;Pick or clear&quot;&gt;&lt;/button&gt;&lt;div&gt;Name&lt;/div&gt;&lt;div&gt;Tags&lt;/div&gt;&lt;div class=&quot;r&quot;&gt;'+(rv.grp==='sms'?'Last contacted':rv.grp==='bday'?'Birthday':'Due')+'&lt;/div&gt;';
   $('rvMeta').innerHTML='&lt;span&gt;'+plural(todo,'client')+'&lt;/span&gt;&lt;span&gt;'+num(n)+' picked&lt;/span&gt;';
   if(!rV)rV=VList($('rvList'),function(){return compact()?64:60},rowR);
   $('rvList').hidden=!rv.list.length;$('rvHead').style.visibility=rv.list.length?'':'hidden';$('rvNone').hidden=!!rv.list.length;
-  if(!rv.list.length)$('rvNone').innerHTML='&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;9&quot;/&gt;&lt;path d=&quot;M8 12.5l2.8 2.8L16 9.5&quot;/&gt;&lt;/svg&gt;Nobody is due a check in';
+  if(!rv.list.length)$('rvNone').innerHTML='&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;12&quot; r=&quot;9&quot;/&gt;&lt;path d=&quot;M8 12.5l2.8 2.8L16 9.5&quot;/&gt;&lt;/svg&gt;'+(rv.grp==='bday'?'No birthdays coming up':'Nobody is due a check in');
   rV.set(rv.list,true);
-  DP.auto(rv.list);                                      /* Dialpad is asked about who is on screen, now and then */
+  DP.auto(dpScreen());                                   /* Dialpad is asked about who is on screen, now and then. In Birthdays, who could be texted now */
 }
 function drawRevSide(){
-  var tl=tplList(rv.ch);
+  var tl=rvTpls(rv.ch);
   var o='&lt;div class=&quot;sp&quot;&gt;&lt;div class=&quot;rv-top&quot;&gt;&lt;button class=&quot;zl&quot; id=&quot;rvBox&quot; data-a=&quot;rv-box&quot;&gt;&lt;i&gt;&lt;/i&gt;&lt;span&gt;&lt;/span&gt;&lt;/button&gt;&lt;span class=&quot;dpn&quot; id=&quot;rvDp&quot;&gt;&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;comp&quot;&gt;&lt;div class=&quot;comp-h&quot;&gt;&lt;span class=&quot;rvk&quot;&gt;Text&lt;/span&gt;';
   if(tl.length&gt;1)o+='&lt;select id=&quot;rvTpl&quot; aria-label=&quot;Message&quot;&gt;'+tl.map(function(t){return '&lt;option value=&quot;'+h(t.id)+'&quot;'+(t.id===rv.tid?' selected':'')+'&gt;'+h(t.name)+'&lt;/option&gt;'}).join('')+'&lt;/select&gt;';
   o+='&lt;/div&gt;';
@@ -9499,7 +9682,7 @@ async function rvSendText(){
       }
       rv.busy='';rvFresh();
       var keep=new Set(rvPickedList().map(function(c){return c.id})),gone=was2.filter(function(id){return !keep.has(id)}).length;
-      if(gone&gt;0){rvSay(plural(gone,'client')+' left out, already in touch in Dialpad');rvRefresh();return}
+      if(gone&gt;0){rvSay(plural(gone,'client')+(rv.grp==='bday'?' left out, already contacted today':' left out, already in touch in Dialpad'));rvRefresh();return}
       list=rvPickedList();if(!list.length){rvRefresh();return}
       if(miss&gt;0)rvSay(miss&gt;=list.length?'Dialpad could not be checked':'Dialpad could not be checked for '+plural(miss,'client'));
     }
@@ -9510,7 +9693,8 @@ async function rvSendText(){
   var ok=await BX.send({v:1,kind:'texts',id:id,at:Date.now(),mode:b.mode,list:go.map(function(c){return [c.p,fill(words,c)]})});
   rv.busy='';
   if(ok!==true){rvSay(ok==='big'?'That message is too long to send to this many in one go':'Could not reach the relay. Nothing was sent');if(view==='rev')rvPaint();return}
-  OUT.add(id,{at:Date.now(),ids:go.map(function(c){return c.id}),done:{},end:0,test:test});
+  var rec={at:Date.now(),ids:go.map(function(c){return c.id}),done:{},end:0,test:test};if(rv.grp==='bday')rec.bd=1;      /* bd: a birthday burst, so whoever it reaches is marked wished */
+  OUT.add(id,rec);
   rv.batch=id;rv.picked=new Set();if(view==='rev')rvRefresh();
 }
 /* Email: one email, everyone in BCC, opened in his own mail app for him to press Send. A link can only be so long,
@@ -9601,14 +9785,15 @@ function sentRows(){
 function sentWho(r){if(r.ids.length&gt;1)return plural(r.ids.length,'client');var c=byId.get(r.ids[0]);return c?c._nm:'No longer in Contacts'}
 /* what a row was and how it went, and a colour for it: ok, wait, bad or none */
 function sentWhat(r){
-  if(!r.box)return [r.how==='t'?'Text copied':r.how==='e'?'Email opened':r.how==='c'?'Call':'Marked as contacted',''];
+  if(!r.box)return [r.how==='t'?(r.bd?'Birthday text copied':'Text copied'):r.how==='e'?(r.bd?'Birthday email opened':'Email opened'):r.how==='c'?'Call':'Marked as contacted',''];
   var b=OUT.get(r.box),n=r.ids.length,d=0,s=0,m=0,x=0;
   if(!b)return [n&gt;1?'Texts':'Text',''];
+  var T=b.bd?'Birthday text':'Text',tw=b.bd?'birthday text':'text';
   Object.keys(b.done).forEach(function(k){d++;var z=b.done[k][0];if(z==='no')x++;else if(z==='maybe')m++;else s++});
   if(OUT.isOpen(b))return [n&gt;1?(d?'Sending, '+num(d)+' of '+num(n)+' done':'Sending '+plural(n,'text')):'Sending','wait'];
   if(!b.end&amp;&amp;d&lt;n)return ['No answer from the Sydney box','wait'];
-  if(n===1)return s?['Text sent','ok']:m?['Text not confirmed','wait']:['Text not sent','bad'];
-  return [plural(s,'text')+' sent'+(m?', '+num(m)+' not confirmed':'')+(x?', '+num(x)+' not sent':''),s===n?'ok':s?'wait':'bad'];
+  if(n===1)return s?[T+' sent','ok']:m?[T+' not confirmed','wait']:[T+' not sent','bad'];
+  return [plural(s,tw)+' sent'+(m?', '+num(m)+' not confirmed':'')+(x?', '+num(x)+' not sent':''),s===n?'ok':s?'wait':'bad'];
 }
 /* what became of one client in a burst: the word, its colour, and the reason the box gave */
 function sentOne(r,cid){
@@ -9672,6 +9857,7 @@ function sentUndo(r){
     if(i&lt;0)return;                                     /* taken back already, on the card or in another tab */
     var last=(c.lc||0)===r.at,b=r.b?r.b[cid]:null;
     c.h.splice(i,1);
+    if(r.bd)delete c.bs;
     if(last){
       if(!b)b=sentGuess(c,r,false);
       c.lc=+b[0]||0;
@@ -9709,7 +9895,9 @@ function cardDraft(c,ch){
   draft={id:c.id,ch:ch,tid:rv.tid,text:'',subject:'',body:''};
   if(ch==='text')draft.text=fill(rv.words,c);else{draft.subject=fill(rv.subject,c);draft.body=fill(rv.words,c)}
 }
-function tplPick(ch){var l=tplList(ch),want=view==='rev'?rvWant(ch):S.qtpl[tplKey(ch)];for(var i=0;i&lt;l.length;i++)if(l[i].id===want)return l[i];return l[0]||null}
+/* a card opens on a birthday message only from the Birthdays list. Anywhere else it never does by itself, whatever
+   was picked last: he picks Happy birthday on that card when he wants it */
+function tplPick(ch){var l=tplList(ch),bg=view==='rev'&amp;&amp;rv.grp==='bday',want=view==='rev'?rvWant(ch):S.qtpl[tplKey(ch)],i;for(i=0;i&lt;l.length;i++)if(l[i].id===want&amp;&amp;(l[i].k==='bday')===bg)return l[i];for(i=0;i&lt;l.length;i++)if((l[i].k==='bday')===bg)return l[i];return l[0]||null}
 function loadDraft(c,ch,tid){
   var t=null,l=tplList(ch);if(tid)for(var i=0;i&lt;l.length;i++)if(l[i].id===tid)t=l[i];if(!t)t=tplPick(ch);
   draft={id:c.id,ch:ch,tid:t?t.id:'',text:'',subject:'',body:''};
@@ -9753,7 +9941,7 @@ function drawSide(){
   if(view==='rev'){host.hidden=!c;$('rvSide').hidden=!!c&amp;&amp;!compact();if(!c){host.classList.remove('open');host.innerHTML='';host.removeAttribute('data-id');rvPaint();return}}
   if(!c){host.classList.remove('open');host.innerHTML='&lt;div class=&quot;empty&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;1.6&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;&lt;circle cx=&quot;12&quot; cy=&quot;8.5&quot; r=&quot;3.8&quot;/&gt;&lt;path d=&quot;M4.5 20a7.5 7.5 0 0 1 15 0&quot;/&gt;&lt;/svg&gt;&lt;/div&gt;';return}
   host.classList.add('open');
-  var noP=!c.p,noE=!c.e,dn=has(c,DNC);
+  var noP=!c.p,noE=!c.e,dn=has(c,DNC),bo=bdOff(c);
   if(!draft||draft.id!==c.id)cardDraft(c,view==='rev'&amp;&amp;(rv.ch==='email'?!noE:!noP)?rv.ch:noP&amp;&amp;!noE?'email':'text');
   var ch=draft.ch,tl=tplList(ch),tm=timerOf(c),d=dueAt(c),inQ=view==='follow',pos=inQ?Q.indexOf(c):-1;
   var o='&lt;div class=&quot;sp&quot;&gt;&lt;div class=&quot;sp-top&quot;&gt;&lt;button class=&quot;back&quot; data-a=&quot;back&quot;&gt;‹ Back&lt;/button&gt;';
@@ -9761,7 +9949,8 @@ function drawSide(){
   o+='&lt;/div&gt;&lt;div class=&quot;who&quot;&gt;&lt;div class=&quot;av&quot;&gt;'+h(initials(c))+'&lt;/div&gt;&lt;div style=&quot;min-width:0&quot;&gt;&lt;div class=&quot;nm&quot;&gt;'+h(c._nm)+'&lt;/div&gt;'+(c.b&amp;&amp;c.b!==c._nm?'&lt;div class=&quot;bz&quot;&gt;'+h(c.b)+'&lt;/div&gt;':'')+'&lt;/div&gt;&lt;/div&gt;';
   if(dn)o+='&lt;div class=&quot;dnc&quot;&gt;Do Not Contact&lt;/div&gt;';
   o+='&lt;div class=&quot;grp&quot;&gt;&lt;div class=&quot;fl&quot;&gt;&lt;span class=&quot;k&quot;&gt;Mobile&lt;/span&gt;&lt;span class=&quot;v'+(noP?' none':'')+'&quot;&gt;'+(noP?'None':h(fmtPhone(c.p)))+'&lt;/span&gt;'+(noP?'':'&lt;button class=&quot;mini&quot; data-a=&quot;copy-p&quot;&gt;Copy&lt;/button&gt;'+(dn?'':'&lt;a class=&quot;mini&quot; data-a=&quot;call&quot; href=&quot;tel:'+h(c.p)+'&quot;&gt;Call&lt;/a&gt;'))+'&lt;/div&gt;'
-    +'&lt;div class=&quot;fl&quot;&gt;&lt;span class=&quot;k&quot;&gt;Email&lt;/span&gt;&lt;span class=&quot;v'+(noE?' none':'')+'&quot;&gt;'+(noE?'None':h(c.e))+'&lt;/span&gt;'+(noE?'':'&lt;button class=&quot;mini&quot; data-a=&quot;copy-e&quot;&gt;Copy&lt;/button&gt;')+'&lt;/div&gt;&lt;/div&gt;';
+    +'&lt;div class=&quot;fl&quot;&gt;&lt;span class=&quot;k&quot;&gt;Email&lt;/span&gt;&lt;span class=&quot;v'+(noE?' none':'')+'&quot;&gt;'+(noE?'None':h(c.e))+'&lt;/span&gt;'+(noE?'':'&lt;button class=&quot;mini&quot; data-a=&quot;copy-e&quot;&gt;Copy&lt;/button&gt;')+'&lt;/div&gt;'
+    +'&lt;div class=&quot;fl&quot;&gt;&lt;span class=&quot;k&quot;&gt;Birthday&lt;/span&gt;&lt;span class=&quot;v'+(c.bd?'':' none')+'&quot;&gt;'+(c.bd?h(bdName(c.bd))+(bo!==null?'&lt;small&gt;'+h(bdWhen(bo)+(bdDone(c,bo)?', message sent':''))+'&lt;/small&gt;':''):'None')+'&lt;/span&gt;&lt;button class=&quot;mini&quot; data-a=&quot;edit&quot;&gt;'+(c.bd?'Edit':'Add')+'&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;';
   o+='&lt;div class=&quot;comp&quot;&gt;&lt;div class=&quot;comp-h&quot;&gt;&lt;div class=&quot;seg&quot;&gt;&lt;button data-a=&quot;ch-text&quot; class=&quot;'+(ch==='text'?'on':'')+'&quot;'+(noP?' disabled':'')+'&gt;Text&lt;/button&gt;&lt;button data-a=&quot;ch-email&quot; class=&quot;'+(ch==='email'?'on':'')+'&quot;'+(noE?' disabled':'')+'&gt;Email&lt;/button&gt;&lt;/div&gt;';
   if(tl.length&gt;1)o+='&lt;select id=&quot;tplSel&quot; aria-label=&quot;Message&quot;&gt;'+tl.map(function(t){return '&lt;option value=&quot;'+h(t.id)+'&quot;'+(t.id===draft.tid?' selected':'')+'&gt;'+h(t.name)+'&lt;/option&gt;'}).join('')+'&lt;/select&gt;';
   o+='&lt;/div&gt;';
@@ -9801,16 +9990,17 @@ function logContact(c,how,at){
   if(how==='t'&amp;&amp;has(c,SMSR)){delTag(c,SMSR);addTag(c,SMSS);ensureTag(SMSS)}
   touch(c);
 }
-function snapOf(c){return {lc:c.lc||0,t:c.t.slice(),h:c.h.slice()}}
-function unsnap(c,x){c.lc=x.lc;c.t=x.t;c.h=x.h;touch(c)}
-function contacted(c,how){
+function snapOf(c){return {lc:c.lc||0,t:c.t.slice(),h:c.h.slice(),bs:c.bs||0}}
+function unsnap(c,x){c.lc=x.lc;c.t=x.t;c.h=x.h;if(x.bs!==undefined){if(x.bs)c.bs=x.bs;else delete c.bs}touch(c)}
+function contacted(c,how,wish){      /* wish, from build 97: it was one of the birthday messages */
   if(acted&amp;&amp;acted.id===c.id)return;
   var snap=snapOf(c),hadT=timerOf(c),hadR=has(c,SMSR),hadS=has(c,SMSS),at=Date.now(),k=sentKey(),b={};
-  logContact(c,how,at);flush();
+  logContact(c,how,at);if(wish)bdMark(c,at);flush();
   /* for the Sent tab: the date before, the timer this put on if it put one on, and 1 when SMS Ready became SMS
      Sent, 2 when SMS Sent was already there */
   b[c.id]=[snap.lc,hadT?'':timerOf(c),hadR&amp;&amp;!has(c,SMSR)?(hadS?2:1):0];
-  SENT.add({k:k,at:at,how:how,ids:[c.id],b:b});
+  var row={k:k,at:at,how:how,ids:[c.id],b:b};if(wish)row.bd=1;
+  SENT.add(row);
   acted={id:c.id,snap:snap,k:k};if(view==='follow')fin.add(c.id);
   after();
 }
@@ -9844,9 +10034,9 @@ function sideClick(e){
   if(a==='copy-p'){copy(dialPhone(c.p),'Number copied');return}
   if(a==='copy-e'){copy(c.e,'Email copied');return}
   if(a==='copy-num'){copy(dialPhone(c.p),'Number copied, paste it into Dialpad');return}
-  if(a==='copy-text'){if(!draft.text.trim()){toast('Nothing to send yet');return}copy(forDialpad(draft.text),'Text copied, paste it into Dialpad');contacted(c,'t');return}
+  if(a==='copy-text'){if(!draft.text.trim()){toast('Nothing to send yet');return}copy(forDialpad(draft.text),'Text copied, paste it into Dialpad');contacted(c,'t',isBd(draft.tid));return}
   if(a==='send-text'){cardSend(c);return}
-  if(a==='open-email'){e.preventDefault();if(!c.e||has(c,DNC))return;var pasted=mailCopy(draft.body);mailOpen(mailLink(c.e,'',draft.subject,pasted?null:draft.body));contacted(c,'e');if(pasted)toast('Email opened. '+pasteHint());return}
+  if(a==='open-email'){e.preventDefault();if(!c.e||has(c,DNC))return;var pasted=mailCopy(draft.body);mailOpen(mailLink(c.e,'',draft.subject,pasted?null:draft.body));contacted(c,'e',isBd(draft.tid));if(pasted)toast('Email opened. '+pasteHint());return}
   if(a==='call'){setTimeout(function(){contacted(c,'c')},50);return}
   if(a==='today'){contacted(c,'m');return}
   if(a==='dp'){readDraft();keepNotes(c);cardCheck(c);return}
@@ -9869,7 +10059,7 @@ function sideInput(e){
 }
 function sideChange(e){
   var t=e.target,c=cur?byId.get(cur):null;if(!c)return;
-  if(t.id==='tplSel'){if(view!=='rev'){S.qtpl[tplKey(draft.ch)]=t.value;saveS()}loadDraft(c,draft.ch,t.value);drawSide()}
+  if(t.id==='tplSel'){if(view!=='rev'&amp;&amp;!isBd(t.value)){S.qtpl[tplKey(draft.ch)]=t.value;saveS()}loadDraft(c,draft.ch,t.value);drawSide()}
   if(t.id==='notes'){clearTimeout(noteT);c.n=t.value;touch(c);flush()}
 }
 
@@ -9947,21 +10137,31 @@ function sheetMessage(id,ch){
   var t=null;S.tpl.forEach(function(x){if(x.id===id)t=x});var isNew=!t;if(isNew)t={id:'m'+Date.now().toString(36),ch:ch,name:'',subject:'',body:''};
   var s=sheet(isNew?(t.ch==='text'?'New text':'New email'):t.name,'&lt;input class=&quot;inp&quot; id=&quot;mN&quot; placeholder=&quot;Name&quot; maxlength=&quot;40&quot; value=&quot;'+h(t.name)+'&quot;&gt;'+(t.ch==='email'?'&lt;input class=&quot;inp&quot; id=&quot;mS&quot; placeholder=&quot;Subject&quot; value=&quot;'+h(t.subject||'')+'&quot;&gt;':'')+'&lt;textarea class=&quot;inp&quot; id=&quot;mB&quot; placeholder=&quot;Message&quot;&gt;'+h(t.body)+'&lt;/textarea&gt;'
     +'&lt;div class=&quot;pick&quot; style=&quot;margin:2px 0 14px&quot;&gt;&lt;button data-ins=&quot;{First name}&quot; class=&quot;add&quot;&gt;First name&lt;/button&gt;&lt;button data-ins=&quot;{Full name}&quot; class=&quot;add&quot;&gt;Full name&lt;/button&gt;&lt;/div&gt;'
-    +'&lt;div class=&quot;btns&quot;&gt;'+(isNew?'':'&lt;button class=&quot;btn red&quot; id=&quot;mDel&quot;&gt;Delete&lt;/button&gt;')+'&lt;button class=&quot;btn pri&quot; id=&quot;mGo&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;','Cancel');
+    +'&lt;div class=&quot;btns&quot;&gt;'+(isNew||t.k==='bday'?'':'&lt;button class=&quot;btn red&quot; id=&quot;mDel&quot;&gt;Delete&lt;/button&gt;')+'&lt;button class=&quot;btn pri&quot; id=&quot;mGo&quot;&gt;Save&lt;/button&gt;&lt;/div&gt;','Cancel');
   sheetDone=function(){sheetMessages()};
   s.onclick=function(e){var b=e.target.closest('[data-ins]');if(!b)return;var ta=$('mB'),v=b.getAttribute('data-ins'),a=ta.selectionStart==null?ta.value.length:ta.selectionStart;ta.value=ta.value.slice(0,a)+v+ta.value.slice(ta.selectionEnd==null?a:ta.selectionEnd);ta.focus();ta.selectionStart=ta.selectionEnd=a+v.length};
   s.querySelector('#mGo').onclick=function(){var nm=$('mN').value.trim(),bd=$('mB').value;if(!bd.trim()){toast('Write the message first');return}t.name=nm||(t.ch==='text'?'Text':'Email');t.body=bd;if(t.ch==='email')t.subject=$('mS').value.trim();if(isNew)S.tpl.push(t);saveS();closeSheet()};
-  if(!isNew)s.querySelector('#mDel').onclick=function(){if(S.tpl.filter(function(x){return x.ch===t.ch}).length&lt;2){toast('Keep at least one');return}S.tpl=S.tpl.filter(function(x){return x.id!==t.id});saveS();closeSheet()};
+  if(!isNew&amp;&amp;t.k!=='bday')s.querySelector('#mDel').onclick=function(){if(S.tpl.filter(function(x){return x.ch===t.ch}).length&lt;2){toast('Keep at least one');return}S.tpl=S.tpl.filter(function(x){return x.id!==t.id});saveS();closeSheet()};
+}
+/* the birthday on a form: a day and a month to pick, so there is no way to type one wrong and no year to give */
+function bdForm(c){
+  var p=okBd(c.bd)?c.bd.split('-'):['',''],d='',m='',i;
+  for(i=1;i&lt;=31;i++)d+='&lt;option value=&quot;'+('0'+i).slice(-2)+'&quot;'+(+p[1]===i?' selected':'')+'&gt;'+i+'&lt;/option&gt;';
+  for(i=1;i&lt;=12;i++)m+='&lt;option value=&quot;'+('0'+i).slice(-2)+'&quot;'+(+p[0]===i?' selected':'')+'&gt;'+MONTHS[i-1]+'&lt;/option&gt;';
+  return '&lt;div class=&quot;two-in&quot;&gt;&lt;select class=&quot;inp&quot; id=&quot;fDd&quot; aria-label=&quot;Birthday day&quot;&gt;&lt;option value=&quot;&quot;&gt;Birthday day&lt;/option&gt;'+d+'&lt;/select&gt;&lt;select class=&quot;inp&quot; id=&quot;fDm&quot; aria-label=&quot;Birthday month&quot;&gt;&lt;option value=&quot;&quot;&gt;Birthday month&lt;/option&gt;'+m+'&lt;/select&gt;&lt;/div&gt;';
 }
 function formHtml(c){
   return '&lt;div class=&quot;two-in&quot;&gt;&lt;input class=&quot;inp&quot; id=&quot;fF&quot; placeholder=&quot;First name&quot; value=&quot;'+h(c.f||'')+'&quot;&gt;&lt;input class=&quot;inp&quot; id=&quot;fL&quot; placeholder=&quot;Last name&quot; value=&quot;'+h(c.l||'')+'&quot;&gt;&lt;/div&gt;'
-    +'&lt;input class=&quot;inp&quot; id=&quot;fP&quot; placeholder=&quot;Mobile&quot; inputmode=&quot;tel&quot; value=&quot;'+h(c.p?fmtPhone(c.p):'')+'&quot;&gt;&lt;input class=&quot;inp&quot; id=&quot;fE&quot; placeholder=&quot;Email&quot; inputmode=&quot;email&quot; autocapitalize=&quot;off&quot; value=&quot;'+h(c.e||'')+'&quot;&gt;&lt;input class=&quot;inp&quot; id=&quot;fB&quot; placeholder=&quot;Business&quot; value=&quot;'+h(c.b||'')+'&quot;&gt;';
+    +'&lt;input class=&quot;inp&quot; id=&quot;fP&quot; placeholder=&quot;Mobile&quot; inputmode=&quot;tel&quot; value=&quot;'+h(c.p?fmtPhone(c.p):'')+'&quot;&gt;&lt;input class=&quot;inp&quot; id=&quot;fE&quot; placeholder=&quot;Email&quot; inputmode=&quot;email&quot; autocapitalize=&quot;off&quot; value=&quot;'+h(c.e||'')+'&quot;&gt;&lt;input class=&quot;inp&quot; id=&quot;fB&quot; placeholder=&quot;Business&quot; value=&quot;'+h(c.b||'')+'&quot;&gt;'+bdForm(c);
 }
 function formRead(){
   var rp=$('fP').value.trim(),re=$('fE').value.trim(),p=normPhone(rp),e=okEmail(re);
   if(rp&amp;&amp;!p){toast('That mobile does not look right');return null}
   if(re&amp;&amp;!e){toast('That email does not look right');return null}
-  var o={f:$('fF').value.trim(),l:$('fL').value.trim(),p:p,e:e,b:$('fB').value.trim()};
+  var dd=$('fDd').value,dm=$('fDm').value;
+  if(!dd!==!dm){toast('Pick the day and the month');return null}
+  if(dd&amp;&amp;!okBd(dm+'-'+dd)){toast('That birthday does not look right');return null}
+  var o={f:$('fF').value.trim(),l:$('fL').value.trim(),p:p,e:e,b:$('fB').value.trim(),bd:dd?dm+'-'+dd:''};
   if(!o.f&amp;&amp;!o.l&amp;&amp;!o.b){toast('Give them a name');return null}
   if(!o.p&amp;&amp;!o.e){toast('Add a mobile or an email');return null}
   return o;
@@ -9976,7 +10176,7 @@ function sheetAdd(){
     var o=formRead();if(!o)return;
     var dup=twin(o,null);if(dup){closeSheet();view='all';filters=[];q='';$('q').value='';cur=dup.id;draw();toast('Already in your contacts');return}
     o.id=uid();o.c=Date.now();o.u=o.c;o.lc=0;o.t=Object.keys(on);o.h=[];o.n='';
-    prep(o);place(o);sortAll();S.changedAt=o.c;flush();closeSheet();
+    prep(o);place(o);sortAll();S.changedAt=o.c;flush();takeIn();closeSheet();
     view='all';filters=[];q='';$('q').value='';sel.clear();cur=o.id;acted=null;draft=null;recount();draw();toast('Added');
   };
 }
@@ -9985,7 +10185,9 @@ function sheetEdit(c){
   s.querySelector('#edGo').onclick=function(){
     var o=formRead();if(!o)return;
     if(twin(o,c)){toast('Someone else has that mobile or email');return}
-    c.f=o.f;c.l=o.l;c.p=o.p;c.e=o.e;c.b=o.b;prep(c);sortAll();touch(c);flush();draft=null;closeSheet();recount();draw();
+    c.f=o.f;c.l=o.l;c.p=o.p;c.e=o.e;c.b=o.b;
+    if(o.bd!==(c.bd||'')){if(o.bd)c.bd=o.bd;else delete c.bd;delete c.bs}      /* a changed birthday has not been wished */
+    prep(c);sortAll();touch(c);flush();draft=null;closeSheet();recount();if(view==='rev'){rvFresh();if(!rv.hand)rvAuto()}draw();
   };
 }
 
@@ -10107,7 +10309,7 @@ function importFile(file){
       var p;
       if(!C.length)p=replaceAll(R.list);
       else{R.list.forEach(function(c){prep(c);place(c)});R.newer.forEach(function(x){x[0].lc=x[1];touch(x[0])});sortAll();S.changedAt=Date.now();p=flush()}
-      p.then(function(){saveS();try{if(navigator.storage&amp;&amp;navigator.storage.persist)navigator.storage.persist()}catch(e){}closeSheet();recount();scopeStart();view='all';filters=[];sel.clear();cur=null;Q=[];draw();toast(nNew?plural(nNew,'contact')+' added':plural(nUp,'contact')+' updated')}).catch(function(){closeSheet();toast('Could not save them on this device')});
+      p.then(function(){saveS();try{if(navigator.storage&amp;&amp;navigator.storage.persist)navigator.storage.persist()}catch(e){}closeSheet();takeIn();recount();scopeStart();view='all';filters=[];sel.clear();cur=null;Q=[];draw();toast(nNew?plural(nNew,'contact')+' added':plural(nUp,'contact')+' updated')}).catch(function(){closeSheet();toast('Could not save them on this device')});
     };
   }).catch(function(e){closeSheet();toast(e&amp;&amp;e.message?e.message:'Could not read that file')});
 }
@@ -10130,7 +10332,7 @@ function restoreFile(file){
     return ask('Restore '+plural(list.length,'contact')+'?',C.length?'This replaces the '+num(C.length)+' on this device with the backup from '+fmtDate(o.at)+'.':'Backup from '+fmtDate(o.at)+'.','Restore',!!C.length).then(function(yes){
       if(!yes)return;
       if(Array.isArray(o.tags))o.tags.forEach(function(t){if(S.tags.indexOf(t)&lt;0)S.tags.push(t)});
-      if(Array.isArray(o.tpl)&amp;&amp;o.tpl.length)S.tpl=tplFresh(o.tpl);
+      if(Array.isArray(o.tpl)&amp;&amp;o.tpl.length)S.tpl=tplBd(tplFresh(o.tpl));
       if(o.after!==undefined&amp;&amp;(o.after===''||TM[o.after]))S.after=o.after;
       return busy(replaceAll(list)).then(function(){S.backupAt=Date.now();saveS();recount();scopeStart();SENT.reset();sentSeed();sel.clear();cur=null;Q=[];view='all';filters=[];draw();toast(plural(list.length,'contact')+' restored')});
     });
@@ -10214,7 +10416,7 @@ try{if(window.self!==window.top)document.body.classList.add('framed')}catch(e){d
 
 /* ───────── start ───────── */
 var ready=openDB().then(function(db){DB=db;return readAll()}).then(function(){
-  recount();scopeStart();sentSeed();
+  takeIn();recount();scopeStart();sentSeed();
   if(view==='follow'){queue=pickQueue();Q=buildQueue(queue,passAll(scope));cur=(!compact()&amp;&amp;Q.length)?Q[0].id:null}
   if(view==='rev'&amp;&amp;C.length){openRev();return}
   draw();
@@ -10235,7 +10437,8 @@ var ready=openDB().then(function(db){DB=db;return readAll()}).then(function(){
 window.HC={sent:function(){return sentRows().map(function(r){var w=sentWhat(r);return {k:r.k,at:r.at,how:r.how,box:r.box||'',ids:r.ids.slice(),who:sentWho(r),what:w[0],tone:w[1],old:!!r.old,undo:!r.box}})},sentLog:function(){return JSON.parse(JSON.stringify(SENT.all()))},
   dp:function(){return {can:DP.can(),busy:DP.busy(),prog:DP.prog()}},dpRest:function(){DP.rest()},ready:ready,counts:function(){return N},size:function(){return C.length},settings:function(){return S},shown:function(){return shown.map(function(c){return c.id})},get:function(id){var c=byId.get(id);return c?strip(c):null},where:function(){return {view:view,filter:filters.join(' + ')||'all',scope:scope.slice(),queue:queue,cur:cur,sort:sort,picked:sel.size}},
   box:function(){return OUT.box()},out:function(){return OUT.all},topics:function(){return BX.topics()},poll:function(){return BX.poll()},mapTag:mapTag,
-  rv:function(){return {grp:rv.grp,ch:rv.ch,n:rv.n,picked:Array.from(rv.picked),batch:rv.batch,busy:rv.busy,arm:!!rv.arm,note:rv.note}}};
+  rv:function(){return {grp:rv.grp,ch:rv.ch,n:rv.n,picked:Array.from(rv.picked),batch:rv.batch,busy:rv.busy,arm:!!rv.arm,note:rv.note}},
+  bd:function(){return {today:N.bd,q:N.bdq,go:N.bdgo,list:buildBdays().map(function(c){return c.id})}},bdCalc:function(bd,now){return bdOff({bd:okBd(bd)},now)},bdFrom:bdFrom,takeIn:takeIn};
 })();
 &lt;/script&gt;
 &lt;/body&gt;

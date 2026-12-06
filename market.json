@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-05T01:50:53.899Z",
+ "updated": "2026-12-06T00:59:01.596Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -161,6 +161,12 @@
    "s": "CarExpert"
   },
   {
+   "t": "RBA set to hold cash rate after year of five hikes",
+   "u": "https://www.savings.com.au/news/rba-set-to-hold-cash-rate-after-year-of-five-hikes",
+   "d": "2026-12-04",
+   "s": "Savings.com.au"
+  },
+  {
    "t": "Australia edging closer to a rate cut as growth weakens",
    "u": "https://www.savings.com.au/news/australia-edging-closer-to-a-rate-cut-as-growth-weakens",
    "d": "2026-12-03",
@@ -195,6 +201,12 @@
    "u": "https://www.savings.com.au/news/australia-edging-closer-to-a-rate-cut-as-growth-weakens",
    "d": "2026-12-03",
    "s": "Savings.com.au"
+  },
+  {
+   "t": "Low emissions vehicle growth drives strong market",
+   "u": "https://www.fcai.com.au/low-emissions-vehicle-growth-drives-strong-market/",
+   "d": "2026-12-02",
+   "s": "FCAI"
   },
   {
    "t": "Broker spotlight: helping Gen Z and millennials get into the market",
@@ -353,8 +365,5 @@
    "s": "Datium Insights"
   }
  ],
- "errors": [
-  "fcai: HTTP 403",
-  "feed FCAI: HTTP 403"
- ]
+ "errors": []
 }

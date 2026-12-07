@@ -377,8 +377,9 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
 &lt;/div&gt;
 &lt;script&gt;
 /* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
-   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
-   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   which is kept in each device's own browser. This page looks for it there and becomes it. He loads the file by
+   hand, or from build 103 a device that holds the ZBot pair code takes a locked copy from his own Google Drive.
+   This page sends nothing anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
 var T=&quot;dashboard&quot;,B=102,S=&quot;1bfdb19047ba6fe0&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
@@ -400,7 +401,8 @@ function size(){   /* a desktop draws the whole hub small, by the zoom in Settin
 }
 function card(kind,rec){
   size();
-  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  var busy=false;try{busy=top.__hubPrivateSync===&quot;busy&quot;}catch(e){}   /* from build 103 a paired device looks for the file in his Drive by itself. The hub runs this page again when it is done */
+  $(&quot;pvS&quot;).textContent=busy?&quot;Looking for your private file.&quot;:kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
   $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
   $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
   $(&quot;pv&quot;).hidden=false;
@@ -501,8 +503,9 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
 &lt;/div&gt;
 &lt;script&gt;
 /* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
-   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
-   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   which is kept in each device's own browser. This page looks for it there and becomes it. He loads the file by
+   hand, or from build 103 a device that holds the ZBot pair code takes a locked copy from his own Google Drive.
+   This page sends nothing anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
 var T=&quot;warranty&quot;,B=102,S=&quot;e0ad5712c15a00f7&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
@@ -524,7 +527,8 @@ function size(){   /* a desktop draws the whole hub small, by the zoom in Settin
 }
 function card(kind,rec){
   size();
-  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  var busy=false;try{busy=top.__hubPrivateSync===&quot;busy&quot;}catch(e){}   /* from build 103 a paired device looks for the file in his Drive by itself. The hub runs this page again when it is done */
+  $(&quot;pvS&quot;).textContent=busy?&quot;Looking for your private file.&quot;:kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
   $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
   $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
   $(&quot;pv&quot;).hidden=false;
@@ -625,8 +629,9 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
 &lt;/div&gt;
 &lt;script&gt;
 /* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
-   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
-   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   which is kept in each device's own browser. This page looks for it there and becomes it. He loads the file by
+   hand, or from build 103 a device that holds the ZBot pair code takes a locked copy from his own Google Drive.
+   This page sends nothing anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
 var T=&quot;insurance&quot;,B=102,S=&quot;9a40c3b6a2cd0948&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
@@ -648,7 +653,8 @@ function size(){   /* a desktop draws the whole hub small, by the zoom in Settin
 }
 function card(kind,rec){
   size();
-  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  var busy=false;try{busy=top.__hubPrivateSync===&quot;busy&quot;}catch(e){}   /* from build 103 a paired device looks for the file in his Drive by itself. The hub runs this page again when it is done */
+  $(&quot;pvS&quot;).textContent=busy?&quot;Looking for your private file.&quot;:kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
   $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
   $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
   $(&quot;pv&quot;).hidden=false;
@@ -749,8 +755,9 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
 &lt;/div&gt;
 &lt;script&gt;
 /* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
-   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
-   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   which is kept in each device's own browser. This page looks for it there and becomes it. He loads the file by
+   hand, or from build 103 a device that holds the ZBot pair code takes a locked copy from his own Google Drive.
+   This page sends nothing anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
 var T=&quot;drive&quot;,B=102,S=&quot;4fb066f22e1fe634&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
@@ -772,7 +779,8 @@ function size(){   /* a desktop draws the whole hub small, by the zoom in Settin
 }
 function card(kind,rec){
   size();
-  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  var busy=false;try{busy=top.__hubPrivateSync===&quot;busy&quot;}catch(e){}   /* from build 103 a paired device looks for the file in his Drive by itself. The hub runs this page again when it is done */
+  $(&quot;pvS&quot;).textContent=busy?&quot;Looking for your private file.&quot;:kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
   $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
   $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
   $(&quot;pv&quot;).hidden=false;
@@ -873,8 +881,9 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
 &lt;/div&gt;
 &lt;script&gt;
 /* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
-   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
-   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   which is kept in each device's own browser. This page looks for it there and becomes it. He loads the file by
+   hand, or from build 103 a device that holds the ZBot pair code takes a locked copy from his own Google Drive.
+   This page sends nothing anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
 var T=&quot;leadbot&quot;,B=102,S=&quot;ad36e1a6a56e757a&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
@@ -896,7 +905,8 @@ function size(){   /* a desktop draws the whole hub small, by the zoom in Settin
 }
 function card(kind,rec){
   size();
-  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  var busy=false;try{busy=top.__hubPrivateSync===&quot;busy&quot;}catch(e){}   /* from build 103 a paired device looks for the file in his Drive by itself. The hub runs this page again when it is done */
+  $(&quot;pvS&quot;).textContent=busy?&quot;Looking for your private file.&quot;:kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
   $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
   $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
   $(&quot;pv&quot;).hidden=false;
@@ -1561,8 +1571,9 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
 &lt;/div&gt;
 &lt;script&gt;
 /* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
-   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
-   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   which is kept in each device's own browser. This page looks for it there and becomes it. He loads the file by
+   hand, or from build 103 a device that holds the ZBot pair code takes a locked copy from his own Google Drive.
+   This page sends nothing anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
 var T=&quot;partners&quot;,B=102,S=&quot;51ca2acbe943cf39&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
@@ -1584,7 +1595,8 @@ function size(){   /* a desktop draws the whole hub small, by the zoom in Settin
 }
 function card(kind,rec){
   size();
-  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  var busy=false;try{busy=top.__hubPrivateSync===&quot;busy&quot;}catch(e){}   /* from build 103 a paired device looks for the file in his Drive by itself. The hub runs this page again when it is done */
+  $(&quot;pvS&quot;).textContent=busy?&quot;Looking for your private file.&quot;:kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
   $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
   $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
   $(&quot;pv&quot;).hidden=false;
@@ -7617,8 +7629,9 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
 &lt;/div&gt;
 &lt;script&gt;
 /* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
-   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
-   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   which is kept in each device's own browser. This page looks for it there and becomes it. He loads the file by
+   hand, or from build 103 a device that holds the ZBot pair code takes a locked copy from his own Google Drive.
+   This page sends nothing anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
 var T=&quot;lender&quot;,B=102,S=&quot;f70246de90f4b952&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
@@ -7640,7 +7653,8 @@ function size(){   /* a desktop draws the whole hub small, by the zoom in Settin
 }
 function card(kind,rec){
   size();
-  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  var busy=false;try{busy=top.__hubPrivateSync===&quot;busy&quot;}catch(e){}   /* from build 103 a paired device looks for the file in his Drive by itself. The hub runs this page again when it is done */
+  $(&quot;pvS&quot;).textContent=busy?&quot;Looking for your private file.&quot;:kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
   $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
   $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
   $(&quot;pv&quot;).hidden=false;
@@ -7741,8 +7755,9 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
 &lt;/div&gt;
 &lt;script&gt;
 /* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
-   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
-   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   which is kept in each device's own browser. This page looks for it there and becomes it. He loads the file by
+   hand, or from build 103 a device that holds the ZBot pair code takes a locked copy from his own Google Drive.
+   This page sends nothing anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
 var T=&quot;serviceability&quot;,B=102,S=&quot;04cd9ccaeab8dd1f&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
@@ -7764,7 +7779,8 @@ function size(){   /* a desktop draws the whole hub small, by the zoom in Settin
 }
 function card(kind,rec){
   size();
-  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  var busy=false;try{busy=top.__hubPrivateSync===&quot;busy&quot;}catch(e){}   /* from build 103 a paired device looks for the file in his Drive by itself. The hub runs this page again when it is done */
+  $(&quot;pvS&quot;).textContent=busy?&quot;Looking for your private file.&quot;:kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
   $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
   $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
   $(&quot;pv&quot;).hidden=false;
@@ -11068,8 +11084,9 @@ button,label{font:inherit;border:0;border-radius:13px;cursor:pointer;-webkit-tap
 &lt;/div&gt;
 &lt;script&gt;
 /* This tab is private. Its real page is not in this file, which anyone can read. It is in the Hub private file,
-   which is loaded once on each device and kept in that browser. This page looks for it there and becomes it.
-   Nothing is sent anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
+   which is kept in each device's own browser. This page looks for it there and becomes it. He loads the file by
+   hand, or from build 103 a device that holds the ZBot pair code takes a locked copy from his own Google Drive.
+   This page sends nothing anywhere. For a chat building the Hub: this is not the tool. Read the build 85 notes in the
    project before you build. kit: lock.py and private_stub.html */
 (function(){
 var T=&quot;sign&quot;,B=102,S=&quot;0d27d3a0a036a828&quot;,DB=&quot;hub_private&quot;,ST=&quot;tools&quot;;
@@ -11091,7 +11108,8 @@ function size(){   /* a desktop draws the whole hub small, by the zoom in Settin
 }
 function card(kind,rec){
   size();
-  $(&quot;pvS&quot;).textContent=kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
+  var busy=false;try{busy=top.__hubPrivateSync===&quot;busy&quot;}catch(e){}   /* from build 103 a paired device looks for the file in his Drive by itself. The hub runs this page again when it is done */
+  $(&quot;pvS&quot;).textContent=busy?&quot;Looking for your private file.&quot;:kind===&quot;old&quot;?&quot;A newer private file is out.&quot;:&quot;Private. Not on this device yet.&quot;;
   $(&quot;pvOld&quot;).hidden=kind!==&quot;old&quot;;
   $(&quot;pvOld&quot;).onclick=rec?function(){put(rec.page)}:null;
   $(&quot;pv&quot;).hidden=false;
@@ -12212,6 +12230,177 @@ window.hubLock = lock;
   });
   document.addEventListener('visibilitychange',function(){if(!document.hidden)poll()});
   start();
+})();
+</script>
+<script>
+/* ───────── the private file by itself, from build 103, 7 Dec 2026 ─────────
+   His words, asked whether the private file should reach his phone by itself, like Contacts does: "Yes".
+   The private tabs are not in this file, which anyone can read. Each is a small page here that looks for the real
+   tool in this browser's own storage. Until build 103 the real tools reached a device one way: a file he loaded by
+   hand. From here a device that holds the ZBot pair code also does this, by itself:
+     it holds every tool this file asks for   it makes sure one locked copy of them is in his own Google Drive
+     it is missing one, or holds an older one  it takes that copy, opens it, and keeps a tool only when the SHA 256 of
+                                               the tool is the fingerprint this file carries for it
+   The copy is gzipped and locked on the device with AES 256 GCM. The key is made from the pair code by the PBKDF2 the
+   contacts sync uses, then turned into a key of its own, so his Drive and the server only ever hold text nobody can
+   read. The server is his own signing server, its address from sign/config.json beside this file, and it lets a
+   device in by the token the contacts sync uses. No pair code, no call at all: the card and Load private file are
+   exactly as they were, and they still work on every device.
+   What this can never do: keep a tool this file does not ask for by fingerprint, put an older tool over a newer one,
+   or send anything that is not locked. For a chat: the tests are test/pfsync_test.py and sign/test/pf_server_test.js. */
+var HP=(function(){
+  var KEY='hub_pf_v1',PAIR='zbot_pair_v1',DB='hub_private',ST='tools',DAY=86400000;
+  var PART=Math.min(900000,Math.max(20000,+window.__hubPfPart||900000));      /* the most locked text in one call. The server takes 950,000. A test makes it smaller to send a copy in parts */
+  var RE=/<meta name="hub-private" content="([a-z0-9_-]+) (\d+) ([0-9a-f]{16})">/;
+  var te=new TextEncoder(),api='',apiAt=0,cr=null,crc='',run=null,timer=null,tries=0,lastAt=0,helloed=false,busy=false;
+  var S={state:'off',err:'',want:'',need:[],got:[],sent:0,at:0};
+  function code(){try{return(localStorage.getItem(PAIR)||'').replace(/\s+/g,'')}catch(e){return''}}
+  function can(){return !!(window.crypto&&crypto.subtle&&window.fetch&&window.CompressionStream&&window.DecompressionStream&&window.indexedDB)}
+  function st(){var d={v:1,dev:'',ok:'',ch:'',at:0};try{var o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&typeof o==='object')for(var k in o)d[k]=o[k]}catch(e){}return d}
+  function put(o){var d=st();for(var k in o)d[k]=o[k];try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}return d}
+  function hex(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}
+  function u64(buf){var a=new Uint8Array(buf),s='',i,step=8192;for(i=0;i<a.length;i+=step)s+=String.fromCharCode.apply(null,a.subarray(i,i+step));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';var bin=atob(s),a=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a}
+  function rnd(n){var a=crypto.getRandomValues(new Uint8Array(n)),s='';for(var i=0;i<n;i++)s+='abcdefghjkmnpqrstuvwxyz23456789'[a[i]%31];return s}
+  async function sha(text){return hex(await crypto.subtle.digest('SHA-256',te.encode(text)))}
+  /* what this file asks for: every private tab's small page carries the tool's name, its build and the first 16 of its SHA 256 */
+  function stubs(){
+    var out={},list=[].slice.call(document.querySelectorAll('iframe[id^="frame-"]'));
+    [].forEach.call(document.querySelectorAll('template[id^="tpl-"]'),function(t){var f=t.content&&t.content.querySelector('iframe');if(f)list.push(f)});
+    list.forEach(function(f){var s=f.getAttribute('srcdoc')||'';if(!s||s.length>12000)return;var m=s.match(RE);if(m&&f.id==='frame-'+m[1])out[m[1]]=[+m[2],m[3]]});
+    return out;
+  }
+  /* the tools this browser holds, in the store the small pages read */
+  function dbOpen(){return new Promise(function(res){var r;try{r=indexedDB.open(DB,1)}catch(e){return res(null)}
+    r.onupgradeneeded=function(){try{r.result.createObjectStore(ST)}catch(e){}};r.onsuccess=function(){res(r.result)};r.onerror=r.onblocked=function(){res(null)}})}
+  function all(names){return dbOpen().then(function(db){if(!db)return null;return new Promise(function(res){var out={},tx;
+    try{tx=db.transaction(ST);names.forEach(function(k){var q=tx.objectStore(ST).get(k);q.onsuccess=function(){if(q.result)out[k]=q.result}})}catch(e){try{db.close()}catch(_){}return res(null)}
+    tx.oncomplete=function(){db.close();res(out)};tx.onerror=tx.onabort=function(){db.close();res(null)}})})}
+  function save(recs){return dbOpen().then(function(db){if(!db)return false;return new Promise(function(res){var tx;
+    try{tx=db.transaction(ST,'readwrite');Object.keys(recs).forEach(function(k){tx.objectStore(ST).put({page:recs[k].page,sha:recs[k].sha,build:recs[k].build,at:Date.now()},k)})}catch(e){try{db.close()}catch(_){}return res(false)}
+    tx.oncomplete=function(){db.close();res(true)};tx.onerror=tx.onabort=function(){db.close();res(false)}})})}
+  /* the address of his signing server, from the hub's own sign/config.json. '' is no server, null is no internet just now */
+  function cfg(){
+    if(api)return Promise.resolve(api);
+    if(apiAt&&Date.now()-apiAt<300000)return Promise.resolve('');
+    apiAt=Date.now();
+    var u;try{u=new URL('sign/config.json',location.href).href}catch(e){return Promise.resolve('')}
+    return fetch(u,{cache:'no-store'}).then(function(r){return r.ok?r.json().catch(function(){return null}):null},function(){apiAt=0;return false})
+      .then(function(o){if(o===false)return null;var a=o&&typeof o.api==='string'?o.api:'';api=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(a)?a:'';return api});
+  }
+  function call(o){
+    o.t=cr.t;o.dev=st().dev;
+    var ac=window.AbortController?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},120000);
+    return fetch(api+'?hubsync=1',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(o),redirect:'follow',signal:ac?ac.signal:undefined})
+      .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json()})
+      .then(function(x){clearTimeout(tm);if(!x||x.ok!==true){var e=new Error(String(x&&x.error||'no answer'));e.srv=e.message;throw e}return x},function(e){clearTimeout(tm);throw e});
+  }
+  /* the token is the one the contacts sync shows the server. The key is its own: the contacts key is never used here */
+  async function creds(c){
+    var base=await crypto.subtle.importKey('raw',te.encode(c),'PBKDF2',false,['deriveBits']);
+    var bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:te.encode('hub-contacts-sync-v1'),iterations:200000},base,512));
+    var tag=te.encode('hub-private-v1|'),seed=new Uint8Array(tag.length+32);seed.set(tag);seed.set(bits.slice(0,32),tag.length);
+    return {t:hex(await crypto.subtle.digest('SHA-256',bits.slice(32))),key:await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',seed),'AES-GCM',false,['encrypt','decrypt'])};
+  }
+  /* locked for one set of tools: the name of the set is bound in, so a copy kept under another name does not open */
+  async function seal(obj,k){
+    var gz=await new Response(new Blob([te.encode(JSON.stringify(obj))]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+    var iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv,additionalData:te.encode('hub-private-v1|'+k)},cr.key,gz);
+    return 'pf1.'+u64(iv)+'.'+u64(ct);
+  }
+  async function unseal(b,k){
+    var m=String(b||'').match(/^pf1\.([A-Za-z0-9_-]+)\.([A-Za-z0-9_-]+)$/);if(!m)throw new Error('not ours');
+    var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u(m[1]),additionalData:te.encode('hub-private-v1|'+k)},cr.key,b64u(m[2]));
+    return JSON.parse(await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+  }
+  /* a private tab showing its card looks again, the way it does after a file is loaded by hand. Only a card that is
+     up: a small page still making up its mind is left to finish, it reads the same store and the same flag */
+  function show(){var fs=document.querySelectorAll('iframe');for(var i=0;i<fs.length;i++){try{var w=fs[i].contentWindow,pv=w&&w.__hubPrivateRun&&w.document.getElementById('pv');if(pv&&!pv.hidden)w.__hubPrivateRun()}catch(e){}}}
+  /* this device holds every tool the file asks for: see that the copy in his Drive is this set, and send it if not.
+     A copy from a later build is left alone, so a device still on an older page never puts old tools over new ones */
+  async function send(have,sb,names,want,bn,ch){
+    var x=await call({action:'pf_state'});
+    if(x.k!==want&&!((+x.bn||0)>bn)){
+      var tools={};
+      for(var i=0;i<names.length;i++){var k=names[i],h=await sha(have[k].page);if(h.slice(0,16)!==sb[k][1])throw new Error('the copy on this device is not whole');tools[k]={sha:h,page:have[k].page}}
+      var b=await seal({v:1,build:bn,tools:tools},want),n=Math.ceil(b.length/PART),id=rnd(16);
+      if(n>8)throw new Error('too big');
+      for(var j=0;j<n;j++){var r=await call({action:'pf_put',k:want,bn:bn,id:id,n:n,i:j,d:b.slice(j*PART,(j+1)*PART)});if(r.older)break}
+      S.sent=Date.now();
+    }
+    put({ok:want,ch:ch,at:Date.now()});S.state='ok';
+  }
+  /* this device is missing a tool: take the copy when it is the set this file asks for. Every tool in it is held
+     against the fingerprint in this file first, and one that does not match stops the lot */
+  async function take(sb,names,need,want,ch){
+    var g=await call({action:'pf_get',k:want,i:0});
+    if(g.none){S.state='wait';return}
+    var parts=[g.d];
+    for(var i=1;i<g.n;i++){var p=await call({action:'pf_get',k:want,i:i});if(p.none||p.n!==g.n)throw new Error('the copy changed');parts.push(p.d)}
+    var o=await unseal(parts.join(''),want),recs={};
+    for(var j=0;j<names.length;j++){
+      var k=names[j],t=o&&o.tools&&o.tools[k];
+      if(!t||typeof t.page!=='string'||!t.page)throw new Error('the copy is not whole');
+      var h=await sha(t.page);
+      if(h.slice(0,16)!==sb[k][1])throw new Error('the copy is not the tools this hub asks for');
+      if(need.indexOf(k)>=0)recs[k]={page:t.page,sha:h,build:sb[k][0]};
+    }
+    if(!(await save(recs))){var mem=window.__hubPrivate=window.__hubPrivate||{};for(var q in recs)mem[q]=recs[q]}
+    put({ok:want,ch:ch,at:Date.now()});S.state='ok';S.got=need.slice();
+    setTimeout(show,1500);      /* once more, for a tab that was opened while the tools were being kept */
+    call({action:'pf_got',k:want}).catch(function(){});
+  }
+  async function turn(){
+    var c=code(),sb=stubs(),names=Object.keys(sb).sort();
+    S.err='';
+    if(!c||!can()||!names.length){S.state='off';S.need=[];return}
+    var have=await all(names);
+    if(!have){S.state='off';return}
+    var bn=0;names.forEach(function(k){bn=Math.max(bn,sb[k][0])});
+    /* needed: not here, or older than the file asks for. A tool newer than the file asks for is this device being ahead, and is left alone */
+    var need=names.filter(function(k){var r=have[k];return !r||typeof r.page!=='string'||!r.page||(String(r.sha||'').slice(0,16)!==sb[k][1]&&(+r.build||0)<sb[k][0])});
+    var exact=names.every(function(k){var r=have[k];return !!r&&typeof r.page==='string'&&!!r.page&&String(r.sha||'').slice(0,16)===sb[k][1]});
+    var want=await sha('pf1|'+names.map(function(k){return k+':'+sb[k][1]}).join(',')),ch=(await sha('hub-private-code|'+c)).slice(0,16),s=st();
+    S.want=want.slice(0,12);S.need=need;
+    if(!need.length&&!exact){S.state='ahead';return}
+    if(exact&&s.ok===want&&s.ch===ch&&Math.abs(Date.now()-s.at)<DAY){S.state='ok';return}      /* settled within the day: no call at all */
+    var a=await cfg();
+    if(!a){S.state='wait';S.err=a===''?'none':'offline';return}
+    if(!cr||crc!==c){cr=await creds(c);crc=c}
+    if(!s.dev)put({dev:rnd(12)});
+    async function work(){if(exact)await send(have,sb,names,want,bn,ch);else await take(sb,names,need,want,ch)}
+    try{await work()}
+    catch(e){
+      if(!(e&&e.srv==='not allowed')||helloed)throw e;
+      helloed=true;await call({action:'cs_hello'});await work();      /* no device had said hello yet. The first to do it sets the token, as in the contacts sync */
+    }
+  }
+  function plan(){
+    clearTimeout(timer);
+    if(S.state!=='wait'||S.err==='key'||S.err==='none')return;
+    timer=setTimeout(go,[30000,120000,300000][Math.min(tries++,2)]);
+  }
+  function go(){
+    if(run)return run;
+    lastAt=Date.now();
+    run=turn().then(function(){},function(e){S.state='wait';S.err=e&&e.srv==='not allowed'?'key':String(e&&e.message||e).slice(0,80)})
+      .then(function(){run=null;S.at=Date.now();if(busy){busy=false;window.__hubPrivateSync=''}show();plan()});
+    return run;
+  }
+  window.addEventListener('storage',function(e){if(e.key===PAIR){cr=null;helloed=false;tries=0;go()}});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden&&S.state==='wait'&&S.err!=='key'&&S.err!=='none'&&Date.now()-lastAt>60000)go()});
+  /* while the first look is on, a card says so, and settles when it is done */
+  busy=!!(code()&&can());
+  if(busy){window.__hubPrivateSync='busy';show()}
+  go();
+  return {
+    state:function(){var s=st();return {state:S.state,err:S.err,want:S.want,need:S.need.slice(),got:S.got.slice(),sent:S.sent,at:S.at,noted:String(s.ok||'').slice(0,12),dev:s.dev,busy:!!run}},
+    now:function(){tries=0;return go()},
+    /* what the server says of the copy: the first of its set name, its build, its size, when it was sent, and the random
+       name and time of each device that has taken it. For a chat to see, from one device, that another got there */
+    who:async function(){var c=code();if(!c||!can()||!(await cfg()))return null;if(!cr||crc!==c){cr=await creds(c);crc=c}
+      var x=await call({action:'pf_state'});return {k:String(x.k||'').slice(0,12),bn:x.bn||0,n:x.n||0,at:x.at||0,bytes:x.bytes||0,got:x.got||[]}}
+  };
 })();
 </script>
 </body>

@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-06T00:59:01.596Z",
+ "updated": "2026-12-07T01:14:25.819Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -99,11 +99,15 @@
    "url": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release"
   },
   "used": {
-   "weekly": -1.7,
-   "clearance": -3.9,
-   "volume": -11.7,
-   "asOf": "2026-11-30",
+   "weekly": -3.9,
+   "clearance": -0.1,
+   "volume": 5.7,
+   "asOf": "2026-12-06",
    "history": [
+    {
+     "week": "2026-12-06",
+     "pct": -3.9
+    },
     {
      "week": "2026-11-30",
      "pct": -1.7
@@ -122,7 +126,7 @@
     }
    ],
    "src": "Datium Insights",
-   "url": "https://datiuminsights.com.au/weekly-market-update-30th-november-2026/"
+   "url": "https://datiuminsights.com.au/weekly-market-update-7th-december-2026/"
   },
   "newCars": {
    "total": 103325,
@@ -136,6 +140,24 @@
   }
  },
  "items": [
+  {
+   "t": "What happens if your bank or lender goes bust?",
+   "u": "https://www.savings.com.au/savings-accounts/what-happens-if-your-bank-or-lender-goes-bust",
+   "d": "2026-12-07",
+   "s": "Savings.com.au"
+  },
+  {
+   "t": "Weekly Market Update 7th December 2026",
+   "u": "https://datiuminsights.com.au/weekly-market-update-7th-december-2026/",
+   "d": "2026-12-06",
+   "s": "Datium Insights"
+  },
+  {
+   "t": "Rate hikes or relief? Brokers weigh in on the RBA's next move",
+   "u": "https://www.brokernews.com.au/news/breaking-news/rate-hikes-or-relief-brokers-weigh-in-on-the-rbas-next-move-290438.aspx",
+   "d": "2026-12-06",
+   "s": "Australian Broker"
+  },
   {
    "t": "RBA set to hold cash rate after year of five hikes",
    "u": "https://www.savings.com.au/news/rba-set-to-hold-cash-rate-after-year-of-five-hikes",
@@ -185,6 +207,12 @@
    "s": "Australian Broker"
   },
   {
+   "t": "Australia edging closer to a rate cut as growth weakens",
+   "u": "https://www.savings.com.au/news/australia-edging-closer-to-a-rate-cut-as-growth-weakens",
+   "d": "2026-12-03",
+   "s": "Savings.com.au"
+  },
+  {
    "t": "Toyota HiLux pulls ahead of Ford Ranger in 2026 Australian new-vehicle sales race",
    "u": "https://www.carexpert.com.au/car-news/toyota-hilux-pulls-ahead-of-ford-ranger-in-2026-australian-new-vehicle-sales-race",
    "d": "2026-12-03",
@@ -195,12 +223,6 @@
    "u": "https://www.carexpert.com.au/car-news/vfacts-november-2026-new-vehicle-sales-rise-on-the-back-of-chinese-cars-evs",
    "d": "2026-12-03",
    "s": "CarExpert"
-  },
-  {
-   "t": "Australia edging closer to a rate cut as growth weakens",
-   "u": "https://www.savings.com.au/news/australia-edging-closer-to-a-rate-cut-as-growth-weakens",
-   "d": "2026-12-03",
-   "s": "Savings.com.au"
   },
   {
    "t": "Low emissions vehicle growth drives strong market",
@@ -317,12 +339,6 @@
    "s": "Savings.com.au"
   },
   {
-   "t": "Inflation tipped to peak in October",
-   "u": "https://www.savings.com.au/news/inflation-tipped-to-peak-in-october",
-   "d": "2026-11-24",
-   "s": "Savings.com.au"
-  },
-  {
    "t": "Going Guarantor on Your Kid's Car Loan Means the Debt Is Yours Too",
    "u": "https://www.savings.com.au/car-loans/going-guarantor-on-your-kids-car-loan-means-the-debt-is-yours-too",
    "d": "2026-11-24",
@@ -357,12 +373,6 @@
    "u": "https://www.carexpert.com.au/car-news/one-of-australias-cheapest-sedans-gets-the-axe",
    "d": "2026-11-23",
    "s": "CarExpert"
-  },
-  {
-   "t": "Weekly Market Update 23rd November 2026",
-   "u": "https://datiuminsights.com.au/weekly-market-update-23rd-november-2026/",
-   "d": "2026-11-22",
-   "s": "Datium Insights"
   }
  ],
  "errors": []

@@ -1,10 +1,10 @@
 {
  "v": 1,
- "updated": "2026-12-07T01:14:25.819Z",
+ "updated": "2026-12-08T06:27:36.084Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
-   "asOf": "2026-11-03",
+   "asOf": "2026-12-08",
    "lastMove": {
     "date": "2026-11-03",
     "change": 0.25
@@ -141,6 +141,42 @@
  },
  "items": [
   {
+   "t": "RBA December Cash Rate Decision: Live Updates",
+   "u": "https://www.savings.com.au/news/rba-december-2026-cash-rate-live-updates",
+   "d": "2026-12-08",
+   "s": "Savings.com.au"
+  },
+  {
+   "t": "RBA holds rates at final meeting of 2026",
+   "u": "https://www.savings.com.au/news/rba-holds-rates-at-final-meeting-of-2026",
+   "d": "2026-12-08",
+   "s": "Savings.com.au"
+  },
+  {
+   "t": "The market reacts to the RBA's latest decision",
+   "u": "https://www.brokernews.com.au/news/breaking-news/the-market-reacts-to-the-rbas-latest-decision-290451.aspx",
+   "d": "2026-12-08",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "The RBA makes last interest rate call for 2026",
+   "u": "https://www.brokernews.com.au/news/breaking-news/the-rba-makes-last-interest-rate-call-for-2026-290446.aspx",
+   "d": "2026-12-08",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "What happens if your bank or lender goes bust?",
+   "u": "https://www.savings.com.au/savings-accounts/what-happens-if-your-bank-or-lender-goes-bust",
+   "d": "2026-12-07",
+   "s": "Savings.com.au"
+  },
+  {
+   "t": "Volkswagen axes its cheapest SUV Down Under, \"remains firmly committed to Australia\"",
+   "u": "https://www.carexpert.com.au/car-news/volkswagen-axes-its-cheapest-suv-down-under-remains-firmly-committed-to-australia",
+   "d": "2026-12-07",
+   "s": "CarExpert"
+  },
+  {
    "t": "What happens if your bank or lender goes bust?",
    "u": "https://www.savings.com.au/savings-accounts/what-happens-if-your-bank-or-lender-goes-bust",
    "d": "2026-12-07",
@@ -155,6 +191,12 @@
   {
    "t": "Rate hikes or relief? Brokers weigh in on the RBA's next move",
    "u": "https://www.brokernews.com.au/news/breaking-news/rate-hikes-or-relief-brokers-weigh-in-on-the-rbas-next-move-290438.aspx",
+   "d": "2026-12-06",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "OnDeck lifts unsecured business loan limit as broker demand surges",
+   "u": "https://www.brokernews.com.au/news/breaking-news/ondeck-lifts-unsecured-business-loan-limit-as-broker-demand-surges-290440.aspx",
    "d": "2026-12-06",
    "s": "Australian Broker"
   },
@@ -195,6 +237,12 @@
    "s": "Savings.com.au"
   },
   {
+   "t": "Australia edging closer to a rate cut as growth weakens",
+   "u": "https://www.savings.com.au/news/australia-edging-closer-to-a-rate-cut-as-growth-weakens",
+   "d": "2026-12-03",
+   "s": "Savings.com.au"
+  },
+  {
    "t": "RBA governor sparks fears of more interest rate hikes",
    "u": "https://www.brokernews.com.au/news/breaking-news/rba-governor-sparks-fears-of-more-interest-rate-hikes-290421.aspx",
    "d": "2026-12-03",
@@ -205,12 +253,6 @@
    "u": "https://www.brokernews.com.au/news/breaking-news/thin-credit-files-shut-out-reliable-bill-payers-equifax-survey-finds-290425.aspx",
    "d": "2026-12-03",
    "s": "Australian Broker"
-  },
-  {
-   "t": "Australia edging closer to a rate cut as growth weakens",
-   "u": "https://www.savings.com.au/news/australia-edging-closer-to-a-rate-cut-as-growth-weakens",
-   "d": "2026-12-03",
-   "s": "Savings.com.au"
   },
   {
    "t": "Toyota HiLux pulls ahead of Ford Ranger in 2026 Australian new-vehicle sales race",
@@ -303,12 +345,6 @@
    "s": "Savings.com.au"
   },
   {
-   "t": "Australia's inflation accelerates to 4.9% in October",
-   "u": "https://www.savings.com.au/news/australia-s-inflation-accelerates-to-4-9-in-october",
-   "d": "2026-11-25",
-   "s": "Savings.com.au"
-  },
-  {
    "t": "Car expenses in Australia you should know about",
    "u": "https://www.savings.com.au/car-loans/ongoing-car-costs",
    "d": "2026-11-25",
@@ -339,41 +375,14 @@
    "s": "Savings.com.au"
   },
   {
-   "t": "Going Guarantor on Your Kid's Car Loan Means the Debt Is Yours Too",
-   "u": "https://www.savings.com.au/car-loans/going-guarantor-on-your-kids-car-loan-means-the-debt-is-yours-too",
-   "d": "2026-11-24",
-   "s": "Savings.com.au"
-  },
-  {
    "t": "Inflation tipped to peak in October",
    "u": "https://www.savings.com.au/news/inflation-tipped-to-peak-in-october",
    "d": "2026-11-24",
    "s": "Savings.com.au"
-  },
-  {
-   "t": "ANZ expects next rate cut to come in June 2027",
-   "u": "https://www.brokernews.com.au/news/breaking-news/anz-expects-next-rate-cut-to-come-in-june-2027-290364.aspx",
-   "d": "2026-11-23",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Brokers get free training on spotting financial abuse in credit files",
-   "u": "https://www.brokernews.com.au/news/breaking-news/brokers-get-free-training-on-spotting-financial-abuse-in-credit-files-290362.aspx",
-   "d": "2026-11-23",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Spotlight: Katie Thomas on building a successful broker business",
-   "u": "https://www.brokernews.com.au/speciality/spotlight-series/spotlight-katie-thomas-on-building-a-successful-broker-business-290356.aspx",
-   "d": "2026-11-23",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "One of Australia's cheapest sedans gets the axe",
-   "u": "https://www.carexpert.com.au/car-news/one-of-australias-cheapest-sedans-gets-the-axe",
-   "d": "2026-11-23",
-   "s": "CarExpert"
   }
  ],
- "errors": []
+ "errors": [
+  "fcai: HTTP 403",
+  "feed FCAI: HTTP 403"
+ ]
 }

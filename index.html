@@ -5500,6 +5500,19 @@ function DepositCalc({amount,pct,onAmount,onPct,ac}){
     &lt;div style={{...row,marginTop:6}}&gt;&lt;span style={{...lab,marginBottom:0}}&gt;Left to finance&lt;/span&gt;&lt;span data-dep=&quot;left&quot; style={{fontSize:15,fontWeight:600,color:&quot;#eef0ff&quot;}}&gt;{money(Math.max(0,a-dep))}&lt;/span&gt;&lt;/div&gt;
   &lt;/div&gt;;
 }
+/* build 104 · where the client lives, for the note: the suburb and state, never the street. A Zink address in capitals,
+   &quot;8 EXAMPLE ROAD, SOME SUBURB SA 5000&quot;, reads Some Suburb SA. A place with no suburb in it gives nothing */
+function zkWhere(loc){
+  const ST=/^(QLD|NSW|VIC|SA|WA|TAS|NT|ACT)$/i;
+  const parts=String(loc||&quot;&quot;).replace(/\s+/g,&quot; &quot;).split(&quot;,&quot;).map(x=&gt;x.trim().replace(/\s*\b\d{4}$/,&quot;&quot;).trim()).filter(x=&gt;x&amp;&amp;!/^australia$/i.test(x));
+  for(let i=parts.length-1;i&gt;=0;i--){
+    const p=parts[i];
+    if(/\d/.test(p)||!/[A-Za-z]{3}/.test(p.replace(/\b(QLD|NSW|VIC|SA|WA|TAS|NT|ACT)\b/gi,&quot;&quot;)))continue;
+    if(p!==p.toUpperCase())return p;
+    return p.split(&quot; &quot;).map(w=&gt;ST.test(w)?w.toUpperCase():w.toLowerCase().replace(/(^|['-])([a-z])/g,(m,a,b)=&gt;a+b.toUpperCase())).join(&quot; &quot;);
+  }
+  return &quot;&quot;;
+}
 function buildNaturalNote(cd,res,path){
   const name=cd.clientName||&quot;Client&quot;;
   const isComm=res.callType===&quot;commercial&quot;;
@@ -5510,10 +5523,10 @@ function buildNaturalNote(cd,res,path){
   else product=&quot;vehicle finance&quot;;
   const parts=[];
 
-  let s1=`${name} enquired about ${product}`;
+  const where=zkWhere(cd.location);   // build 104 · the suburb sits with the client, so it never reads as where the car is
+  let s1=`${name}${where?` from ${where}`:&quot;&quot;} enquired about ${product}`;
   if(cd.vehicleDesc&amp;&amp;path===&quot;purchase&quot;)s1+=` and is looking at ${cd.vehicleDesc}`;
   if(res.reconDetail&amp;&amp;(path===&quot;personal&quot;||path===&quot;marine&quot;||path===&quot;leisure&quot;||path===&quot;personal_secured&quot;))s1+=` for ${res.reconDetail.toLowerCase()}`;
-  if(cd.location)s1+=` from ${cd.location}`;
   parts.push(s1+&quot;.&quot;);
 
   if(isComm){
@@ -6619,6 +6632,8 @@ function zbfSplit(s){
 function ZbfBrief({B,others,off,waiting,onPick,onClose,onCopy}){
   const [tab,setTab]=useState(&quot;check&quot;);
   const [flip,setFlip]=useState({});                   /* which lines he has opened, and which lists he has opened whole */
+  const [now,setNow]=useState(()=&gt;Date.now());         /* build 104 · the minutes waited stay current while it is open */
+  useEffect(()=&gt;{const t=setInterval(()=&gt;setNow(Date.now()),30000);return()=&gt;clearInterval(t)},[]);
   const id=B?B.leadId+&quot;|&quot;:&quot;&quot;;
   const on=(k)=&gt;!!flip[id+k];
   const turn=(k)=&gt;setFlip(f=&gt;Object.assign({},f,{[id+k]:!f[id+k]}));
@@ -6673,7 +6688,11 @@ function ZbfBrief({B,others,off,waiting,onPick,onClose,onCopy}){
   const bad=(t)=&gt;&lt;div style={{fontSize:13,color:&quot;#f0a500&quot;,padding:&quot;18px 0 6px&quot;,lineHeight:1.5}}&gt;{t}&lt;/div&gt;;
   const blank=&lt;div style={{fontSize:13,color:dim,padding:&quot;18px 0 6px&quot;}}&gt;Nothing here yet&lt;/div&gt;;
   const c=B&amp;&amp;B.check,l=B&amp;&amp;B.lenders,er=(B&amp;&amp;B.errors)||{},working=!!B&amp;&amp;B.state===&quot;working&quot;;
-  const missing=(k)=&gt;working?still:er[k]?bad(er[k]):(B&amp;&amp;B.why)?bad(B.why):blank;
+  /* build 104 · the lender check can run a while. Say since when, and hand him his own Lender Matcher, which answers at once */
+  const from=B?Date.parse(B.startedAt||B.madeAt||B.at):NaN,mins=isNaN(from)?-1:Math.max(0,Math.floor((now-from)/60000)),fromAt=isNaN(from)?&quot;&quot;:zbfWhen(new Date(from).toISOString());
+  const lm=&lt;button className=&quot;btn&quot; data-zbf=&quot;lm&quot; onClick={()=&gt;{try{window.parent.postMessage({type:&quot;bhf-open-tool&quot;,tool:&quot;lender&quot;},&quot;*&quot;)}catch(e){}}} style={{marginTop:12,fontSize:12,padding:&quot;8px 14px&quot;}}&gt;Open Lender Matcher&lt;/button&gt;;
+  const waited=mins&lt;0?null:mins&gt;=30?&lt;div data-zbf=&quot;waited&quot; style={{fontSize:13,color:&quot;#f0a500&quot;,lineHeight:1.5}}&gt;Nothing back since {fromAt}. The box may have stopped on it.&lt;/div&gt;:&lt;div data-zbf=&quot;waited&quot; style={{fontSize:12,color:dim,lineHeight:1.5}}&gt;Started {fromAt}, {mins&lt;1?&quot;just now&quot;:mins===1?&quot;1 minute ago&quot;:mins+&quot; minutes ago&quot;}.&lt;/div&gt;;
+  const missing=(k)=&gt;k===&quot;lenders&quot;&amp;&amp;(working||er.lenders)?&lt;div data-zbf=&quot;lwait&quot;&gt;{working?still:bad(er.lenders)}{working?waited:null}{lm}&lt;/div&gt;:working?still:er[k]?bad(er[k]):(B&amp;&amp;B.why)?bad(B.why):blank;
   const verdict=(z)=&gt;{const r=String(z.zink_is_right||&quot;&quot;).toLowerCase(),yes=r===&quot;yes&quot;,no=r===&quot;no&quot;;return &lt;span data-zbf=&quot;verdict&quot; style={{flex:&quot;none&quot;,fontSize:11,fontWeight:700,lineHeight:&quot;20px&quot;,color:yes?&quot;#fb7185&quot;:no?&quot;#34d399&quot;:&quot;#f0a500&quot;}}&gt;{yes?&quot;Zink is right&quot;:no?&quot;Zink is wrong&quot;:&quot;Cannot tell&quot;}&lt;/span&gt;};
   const zflag=(z,k,first)=&gt;line(k,z.document||&quot;A document&quot;,(z.zink_says||z.what_the_document_shows)?&lt;span&gt;{z.zink_says?&lt;span style={{display:&quot;block&quot;}}&gt;Zink says: {z.zink_says}&lt;/span&gt;:null}{z.what_the_document_shows?&lt;span style={{display:&quot;block&quot;,marginTop:z.zink_says?4:0}}&gt;The document shows: {z.what_the_document_shows}&lt;/span&gt;:null}&lt;/span&gt;:null,verdict(z),first);
   /* the foot of a tab: each entry is a way to draw one line, given whether it is the first there */
@@ -6901,7 +6920,7 @@ const [zbfAll,setZbfAll]=useState(()=&gt;{try{return window.ZBF?Object.assign({}
 const [zbfOpen,setZbfOpen]=useState(false);
 const [zbfPick,setZbfPick]=useState(&quot;&quot;);
 const zbfLead=(zbFrom&amp;&amp;zbFrom.lead&amp;&amp;zinkRaw===zbRef.current.raw)?String(zbFrom.lead):&quot;&quot;;
-const zbfIds=Object.keys(zbfAll).sort((a,b)=&gt;zbfAll[a].at&lt;zbfAll[b].at?1:-1);
+const zbfIds=Object.keys(zbfAll).filter(id=&gt;!/^demo-/.test(id)||id===zbfLead).sort((a,b)=&gt;zbfAll[a].at&lt;zbfAll[b].at?1:-1);   // build 104 · a made up lead from the box stays out of the list unless it is the one on screen
 const zbfCur=zbfLead?(zbfAll[zbfLead]||null):(zbfIds.length?zbfAll[zbfIds[0]]:null);
 const zbfShown=(zbfPick&amp;&amp;zbfAll[zbfPick])||zbfCur;
 const zbfDot=!zbfCur?&quot;#4a5280&quot;:zbfWhole(zbfCur)?&quot;#34d399&quot;:&quot;#f0a500&quot;;

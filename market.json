@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-08T06:27:36.084Z",
+ "updated": "2026-12-09T04:08:08.755Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -165,6 +165,24 @@
    "s": "Australian Broker"
   },
   {
+   "t": "MG Australia won’t reaffirm its top-three sales target",
+   "u": "https://www.carexpert.com.au/car-news/mg-australia-wont-reaffirm-its-top-three-sales-target",
+   "d": "2026-12-08",
+   "s": "CarExpert"
+  },
+  {
+   "t": "RBA December Cash Rate Decision: Live Updates",
+   "u": "https://www.savings.com.au/news/rba-december-2026-cash-rate-live-updates",
+   "d": "2026-12-08",
+   "s": "Savings.com.au"
+  },
+  {
+   "t": "RBA holds rates at final meeting of 2026",
+   "u": "https://www.savings.com.au/news/rba-holds-rates-at-final-meeting-of-2026",
+   "d": "2026-12-08",
+   "s": "Savings.com.au"
+  },
+  {
    "t": "What happens if your bank or lender goes bust?",
    "u": "https://www.savings.com.au/savings-accounts/what-happens-if-your-bank-or-lender-goes-bust",
    "d": "2026-12-07",
@@ -219,16 +237,16 @@
    "s": "Australian Broker"
   },
   {
-   "t": "Australia has a new cheapest dual-cab ute, and it has few safety nannies",
-   "u": "https://www.carexpert.com.au/car-news/australia-has-a-new-cheapest-dual-cab-ute-and-it-has-few-safety-nannies",
-   "d": "2026-12-04",
-   "s": "CarExpert"
-  },
-  {
    "t": "RBA set to hold cash rate after year of five hikes",
    "u": "https://www.savings.com.au/news/rba-set-to-hold-cash-rate-after-year-of-five-hikes",
    "d": "2026-12-04",
    "s": "Savings.com.au"
+  },
+  {
+   "t": "Australia has a new cheapest dual-cab ute, and it has few safety nannies",
+   "u": "https://www.carexpert.com.au/car-news/australia-has-a-new-cheapest-dual-cab-ute-and-it-has-few-safety-nannies",
+   "d": "2026-12-04",
+   "s": "CarExpert"
   },
   {
    "t": "Australia edging closer to a rate cut as growth weakens",
@@ -361,24 +379,6 @@
    "u": "https://www.brokernews.com.au/news/breaking-news/asics-commissioner-alan-kirkland-to-headline-mfaa-event-290379.aspx",
    "d": "2026-11-25",
    "s": "Australian Broker"
-  },
-  {
-   "t": "Inflation keeps rising in Australia",
-   "u": "https://www.brokernews.com.au/news/breaking-news/inflation-keeps-rising-in-australia-290373.aspx",
-   "d": "2026-11-25",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Going Guarantor on Your Kid's Car Loan Means the Debt Is Yours Too",
-   "u": "https://www.savings.com.au/car-loans/going-guarantor-on-your-kids-car-loan-means-the-debt-is-yours-too",
-   "d": "2026-11-24",
-   "s": "Savings.com.au"
-  },
-  {
-   "t": "Inflation tipped to peak in October",
-   "u": "https://www.savings.com.au/news/inflation-tipped-to-peak-in-october",
-   "d": "2026-11-24",
-   "s": "Savings.com.au"
   }
  ],
  "errors": [

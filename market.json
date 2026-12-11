@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-10T08:19:31.464Z",
+ "updated": "2026-12-11T09:46:10.664Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -141,6 +141,12 @@
  },
  "items": [
   {
+   "t": "Kia won’t give up petrol and diesel as hybrids and EVs near half its Australian sales",
+   "u": "https://www.carexpert.com.au/car-news/kia-wont-give-up-petrol-and-diesel-as-hybrids-and-evs-near-half-its-australian-sales",
+   "d": "2026-12-11",
+   "s": "CarExpert"
+  },
+  {
    "t": "RBA December Cash Rate Decision: Live Updates",
    "u": "https://www.savings.com.au/news/rba-december-2026-cash-rate-live-updates",
    "d": "2026-12-08",
@@ -189,16 +195,16 @@
    "s": "Savings.com.au"
   },
   {
-   "t": "Volkswagen axes its cheapest SUV Down Under, \"remains firmly committed to Australia\"",
-   "u": "https://www.carexpert.com.au/car-news/volkswagen-axes-its-cheapest-suv-down-under-remains-firmly-committed-to-australia",
-   "d": "2026-12-07",
-   "s": "CarExpert"
-  },
-  {
    "t": "What happens if your bank or lender goes bust?",
    "u": "https://www.savings.com.au/savings-accounts/what-happens-if-your-bank-or-lender-goes-bust",
    "d": "2026-12-07",
    "s": "Savings.com.au"
+  },
+  {
+   "t": "Volkswagen axes its cheapest SUV Down Under, \"remains firmly committed to Australia\"",
+   "u": "https://www.carexpert.com.au/car-news/volkswagen-axes-its-cheapest-suv-down-under-remains-firmly-committed-to-australia",
+   "d": "2026-12-07",
+   "s": "CarExpert"
   },
   {
    "t": "Weekly Market Update 7th December 2026",
@@ -343,19 +349,10 @@
    "u": "https://www.brokernews.com.au/news/breaking-news/inflation-tops-business-worries-as-price-expectations-climb-commbank-290395.aspx",
    "d": "2026-11-27",
    "s": "Australian Broker"
-  },
-  {
-   "t": "Consumer confidence stuck below 70 as inflation expectations ease",
-   "u": "https://www.brokernews.com.au/news/breaking-news/consumer-confidence-stuck-below-70-as-inflation-expectations-ease-290394.aspx",
-   "d": "2026-11-26",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Young Australians shy away from credit applications: Experian",
-   "u": "https://www.brokernews.com.au/news/breaking-news/young-australians-shy-away-from-credit-applications-experian-290387.aspx",
-   "d": "2026-11-26",
-   "s": "Australian Broker"
   }
  ],
- "errors": []
+ "errors": [
+  "fcai: HTTP 403",
+  "feed FCAI: HTTP 403"
+ ]
 }

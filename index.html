@@ -5121,6 +5121,15 @@ var LM2R=(function(){
 if(typeof module!=='undefined')module.exports=LM2R;
 
 &lt;/script&gt;
+&lt;script&gt;
+/* build 108 · the callback clock lives in the Hub's shell, window.parent.CBK, so it shows over every tab while he works
+   the deal up. Send intro starts it, a tap that never left takes it away, and the box's answer to his tap settles it.
+   Nothing happens here when the Call Script is open by itself */
+function cbkHub(){try{var p=window.parent;return p&amp;&amp;p!==window&amp;&amp;p.CBK?p.CBK:null}catch(e){return null}}
+function cbkSend(lead,who){var C=cbkHub();if(C)try{C.start({lead:String(lead),who:String(who||''),how:'tap'})}catch(e){}}
+function cbkDrop(lead){var C=cbkHub();if(C)try{C.drop(String(lead))}catch(e){}}
+function cbkTick(B){var C=cbkHub();if(C&amp;&amp;B&amp;&amp;B.text)try{C.tick(String(B.leadId),B.text.state,B.text.at,B.text.again===true)}catch(e){}}
+&lt;/script&gt;
 &lt;script type=&quot;text/babel&quot;&gt;
 const {useState,useEffect,useRef,useCallback}=React;
 
@@ -6936,7 +6945,7 @@ const zbfTick=zbfLead?(zbfTicks[zbfLead]||null):null;
 const zbfGoing=!!zbfGo&amp;&amp;zbfGo.lead===zbfLead;
 const zbfText=!zbfLead?&quot;&quot;:zbfGoing?(zbfGo.late?&quot;late&quot;:&quot;going&quot;):zbfTick?zbfTick.text.state:&quot;idle&quot;;
 const zbfWords=!zbfLead?&quot;&quot;:((zbfTick&amp;&amp;zbfTick.text.words)||(zbfAll[zbfLead]&amp;&amp;zbfAll[zbfLead].intro&amp;&amp;zbfAll[zbfLead].intro.text)||&quot;&quot;);
-const zbfSendNow=()=&gt;{if(!zbfLead||!window.ZBF||!ZBF.send)return;const lead=zbfLead;setZbfArm(0);setZbfGo({lead,at:Date.now()});ZBF.send(lead).then(r=&gt;{if(!r||!r.ok){setZbfGo(g=&gt;g&amp;&amp;g.lead===lead?null:g);toast(&quot;The tap could not be sent&quot;)}})};
+const zbfSendNow=()=&gt;{if(!zbfLead||!window.ZBF||!ZBF.send)return;const lead=zbfLead;setZbfArm(0);setZbfGo({lead,at:Date.now()});cbkSend(lead,clientData.firstName||clientData.clientName||(zbfAll[lead]&amp;&amp;zbfAll[lead].who)||&quot;&quot;);ZBF.send(lead).then(r=&gt;{if(!r||!r.ok){setZbfGo(g=&gt;g&amp;&amp;g.lead===lead?null:g);cbkDrop(lead);toast(&quot;The tap could not be sent&quot;)}})};   // build 108 · the callback clock starts with the tap
 useEffect(()=&gt;{if(!zbfArm)return;const t=setTimeout(()=&gt;setZbfArm(0),5000);return()=&gt;clearTimeout(t)},[zbfArm]);
 useEffect(()=&gt;{setZbfArm(0)},[zbfLead]);
 const [zbmSeen,setZbmSeen]=useState(()=&gt;zbmLoad());
@@ -7127,7 +7136,7 @@ useEffect(()=&gt;{if(!window.ZBF)return;ZBF.start((B,how)=&gt;{
 if(how===&quot;tick&quot;||how===&quot;tick-same&quot;){
 setZbfTicks(Object.assign({},ZBF.ticks()));
 const g=zbfGoRef.current,mine=!!(B&amp;&amp;g&amp;&amp;B.leadId===g.lead);
-if(mine)setZbfGo(null);
+if(mine){setZbfGo(null);cbkTick(B)}   // build 108 · the box's answer to his tap settles the callback clock
 if(B&amp;&amp;(how===&quot;tick&quot;||mine)){const k=B.text.state;toast(k===&quot;sent&quot;?(B.text.again?&quot;Intro already sent ✓&quot;:B.text.test?&quot;Test intro sent to your mobile ✓&quot;:&quot;Intro sent to the client ✓&quot;):k===&quot;maybe&quot;?&quot;Intro not confirmed&quot;:&quot;Intro not sent&quot;)}
 return}
 setZbfAll(Object.assign({},ZBF.all()));if(how===&quot;gone&quot;){setZbfTicks({});setZbmSeen({});try{localStorage.removeItem(ZBM_KEY)}catch(e){}}if(B&amp;&amp;how===&quot;new&quot;){const t=zbfSay(B);if(t)toast(t)}});return()=&gt;ZBF.stop()},[]); const zbRows=(relay)=&gt;{let dev=[];try{dev=JSON.parse(localStorage.getItem(&quot;zbot_recent_v1&quot;)||&quot;[]&quot;).filter(x=&gt;x&amp;&amp;x.L)}catch(e){}
@@ -12420,6 +12429,200 @@ var HP=(function(){
     who:async function(){var c=code();if(!c||!can()||!(await cfg()))return null;if(!cr||crc!==c){cr=await creds(c);crc=c}
       var x=await call({action:'pf_state'});return {k:String(x.k||'').slice(0,12),bn:x.bn||0,n:x.n||0,at:x.at||0,bytes:x.bytes||0,got:x.got||[]}}
   };
+})();
+</script>
+<style id="cbk-style">
+/* build 108 · the callback clock, from Send intro in the Call Script to Called back. The script below says why */
+#cbk{position:fixed;left:92px;bottom:18px;z-index:55;font-family:'Poppins',system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body:has(.topnav.wide) #cbk{left:198px}
+#cbk[hidden],#cbkSheet[hidden],body.locked #cbk,body.locked #cbkSheet{display:none!important}
+#cbk .cbk-pill{display:flex;align-items:center;gap:12px;height:64px;padding:0 22px 0 10px;border-radius:32px;border:1px solid rgba(148,163,255,.2);background:rgba(18,21,30,.94);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 12px 34px rgba(0,0,0,.5);color:#eef0ff;font:inherit;cursor:pointer;transition:transform .15s ease}
+#cbk .cbk-pill:hover{transform:translateY(-1px)}
+#cbk .cbk-pill:active{transform:scale(.97)}
+.cbk-r{display:block;transform:rotate(-90deg)}
+.cbk-r .tr{fill:none;stroke:rgba(148,163,255,.16)}
+.cbk-r .pr{fill:none;stroke:var(--cbk,#34d399);stroke-linecap:round;transition:stroke-dashoffset .95s linear,stroke .4s ease}
+#cbk .cbk-r{width:46px;height:46px}
+#cbk .cbk-r circle{stroke-width:10}
+#cbk .cbk-t{font-size:26px;font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--cbk,#34d399);min-width:64px;text-align:left}
+#cbk .cbk-w{font-size:15px;font-weight:600;color:#8b91b8;max-width:160px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cbk .cbk-n{font-size:12px;font-weight:700;color:#0a0c16;background:#8b91b8;border-radius:10px;padding:2px 8px}
+#cbk .cbk-w:empty,#cbk .cbk-n:empty{display:none}
+#cbk.late .cbk-pill{animation:cbkPulse 1.8s ease-in-out infinite}
+@keyframes cbkPulse{0%,100%{box-shadow:0 12px 34px rgba(0,0,0,.5),0 0 0 0 rgba(255,69,58,.45)}50%{box-shadow:0 12px 34px rgba(0,0,0,.5),0 0 0 9px rgba(255,69,58,0)}}
+/* on a phone it sits in the top bar, beside the lock */
+#cbk.top{position:static;margin-left:auto;flex:none;z-index:auto}
+#cbk.top .cbk-pill{height:40px;padding:0 13px 0 5px;gap:7px;border-radius:20px;background:#151823;box-shadow:none;border-color:rgba(148,163,255,.14);-webkit-backdrop-filter:none;backdrop-filter:none}
+#cbk.top .cbk-pill:hover{transform:none}
+#cbk.top .cbk-r{width:30px;height:30px}
+#cbk.top .cbk-t{font-size:17px;min-width:42px}
+#cbk.top .cbk-w{display:none}
+#cbk.top.late .cbk-pill{animation:cbkPulseTop 1.8s ease-in-out infinite}
+@keyframes cbkPulseTop{0%,100%{box-shadow:0 0 0 0 rgba(255,69,58,.5)}50%{box-shadow:0 0 0 6px rgba(255,69,58,0)}}
+/* the card a tap opens */
+#cbkSheet{position:fixed;inset:0;z-index:57;font-family:'Poppins',system-ui,sans-serif;color:#eef0ff;-webkit-tap-highlight-color:transparent}
+#cbkSheet .cbk-dim{position:absolute;inset:0;background:rgba(0,0,0,.5);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:cbkFade .18s ease}
+#cbkSheet .cbk-card{position:absolute;left:92px;bottom:94px;width:380px;max-height:calc(100% - 110px);overflow-y:auto;box-sizing:border-box;background:#12151e;border:1px solid rgba(148,163,255,.18);border-radius:26px;padding:22px 24px 18px;box-shadow:0 28px 70px rgba(0,0,0,.6);text-align:center;animation:cbkUp .22s ease}
+body:has(.topnav.wide) #cbkSheet .cbk-card{left:198px}
+#cbkSheet.top .cbk-card{left:50%;bottom:auto;top:calc(62px + env(safe-area-inset-top));width:min(92vw,380px);transform:translateX(-50%);max-height:calc(100% - 140px - env(safe-area-inset-top));animation:cbkDown .22s ease}
+@keyframes cbkFade{from{opacity:0}to{opacity:1}}
+@keyframes cbkUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes cbkDown{from{opacity:0;transform:translate(-50%,-8px)}to{opacity:1;transform:translate(-50%,0)}}
+#cbkSheet .cbk-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border:0;border-radius:17px;background:#1d2140;color:#8b91b8;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+#cbkSheet .cbk-x svg{width:14px;height:14px}
+#cbkSheet .cbk-who{font-size:20px;font-weight:700;letter-spacing:-.01em;min-height:26px;padding:0 36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#cbkSheet .cbk-sent{font-size:13px;color:#8b91b8;margin-top:2px;min-height:18px}
+#cbkSheet .cbk-big{position:relative;width:220px;height:220px;margin:16px auto 10px}
+#cbkSheet .cbk-big .cbk-r{width:220px;height:220px}
+#cbkSheet .cbk-big .cbk-r circle{stroke-width:6}
+#cbkSheet .cbk-bt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--cbk,#34d399)}
+#cbkSheet .cbk-due{font-size:15px;font-weight:600;color:#8b91b8;min-height:22px}
+#cbkSheet .cbk-due.late{color:#ff453a}
+#cbkSheet .cbk-due.good{color:#34d399}
+#cbkSheet .cbk-done{display:block;width:100%;height:54px;margin-top:16px;border:0;border-radius:16px;background:#34d399;color:#0a0c16;font:inherit;font-size:17px;font-weight:700;cursor:pointer;transition:transform .12s ease}
+#cbkSheet .cbk-done:active{transform:scale(.98)}
+#cbkSheet .cbk-cancel{display:block;margin:8px auto 0;padding:8px 14px;border:0;background:none;color:#8b91b8;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+#cbkSheet .cbk-others{margin-top:10px;border-top:1px solid rgba(148,163,255,.12)}
+#cbkSheet .cbk-o{display:flex;align-items:center;justify-content:space-between;width:100%;padding:11px 4px;border:0;border-bottom:1px solid rgba(148,163,255,.08);background:none;color:#eef0ff;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+#cbkSheet .cbk-o b{font-variant-numeric:tabular-nums;font-weight:700}
+#cbkSheet .cbk-stats{margin-top:12px;font-size:12px;color:#6f7689;min-height:16px}
+#cbkSheet .cbk-others:empty,#cbkSheet .cbk-stats:empty{display:none}
+#cbkSheet.res .cbk-done,#cbkSheet.res .cbk-cancel,#cbkSheet.res .cbk-others{display:none}
+#cbkSheet.top .cbk-big,#cbkSheet.top .cbk-big .cbk-r{width:200px;height:200px}
+#cbkSheet.top .cbk-bt{font-size:48px}
+@media (prefers-reduced-motion:reduce){#cbk.late .cbk-pill,#cbk.top.late .cbk-pill{animation:none}.cbk-r .pr{transition:none}#cbkSheet .cbk-card,#cbkSheet .cbk-dim{animation:none}}
+</style>
+<script>
+/* ───────── the callback clock, from build 108 ─────────
+   His words, 11 Dec 2026: "I wanted to put a clock on when i send the dial pad message from my dashboard. I'll stop it
+   and you can record it so you know how long it takes me to finish my assessmernt and get back to them. Ive been telling
+   them within 10-15 mins i will get back to them so im making myself accountable. Add a nice visual clock for me ont hese
+   phone script deals"
+   Send intro in the Call Script starts a clock for that lead at the second tap. The box's answer to that tap settles it:
+   sent moves the start to when the text went, not sent takes the clock away, and so does a tap that never left.
+   It shows over every tab, since the deal is worked up in other tabs: on a computer in the bottom left corner beside the
+   menu, on a phone in the top bar beside the lock. Green to 10 minutes, amber to 15, then red, and it breathes. The ring
+   is full at 15 minutes, the call his intro text promises. A tap opens a card with Called back and Cancel.
+   Called back keeps a record on this device: the Zink lead number, the start, the end and the seconds between. No name.
+   The card shows the average of the last 10 and how many of them were inside 15 minutes.
+   Kept on the device: hub_cbk_run_v1, the clocks running, at most 5, gone after 4 hours, each with the client's first
+   name for the pill, and hub_cbk_log_v1, the records, newest first, the last 200, no names. Nothing leaves the device.
+   For a chat on his computer: CBK.list() is the records, CBK.stats(10) the sums, CBK.runs() what is running. */
+var CBK=(function(){
+  var RUN='hub_cbk_run_v1',LOG='hub_cbk_log_v1',DUE=900,WARN=600,KEEP=200,MAXRUN=5,STALE=4*3600000,SHOW=6000,CIRC=276.46;
+  var COL={good:'#34d399',warn:'#f0a500',late:'#ff453a'};
+  var el=null,sheet=null,sel='',res=null,timer=null,open=false;
+  var MQ=window.matchMedia?window.matchMedia('(max-width:640px)'):null;
+  function rd(k){try{var a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
+  function wr(k,a){try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}}
+  function okRun(r){return !!r&&typeof r==='object'&&typeof r.lead==='string'&&!!r.lead&&typeof r.at==='number'&&r.at>0}
+  function okRec(r){return okRun(r)&&typeof r.end==='number'&&typeof r.s==='number'}
+  /* the clocks running. One left going more than 4 hours was forgotten, so it goes without a record */
+  function runs(){var a=rd(RUN),now=Date.now(),b=a.filter(function(r){return okRun(r)&&now-r.at<STALE});if(b.length!==a.length)wr(RUN,b);return b}
+  function find(a,lead){lead=String(lead||'');for(var i=0;i<a.length;i++)if(a[i].lead===lead)return a[i];return null}
+  function oldest(a){var o=null;a.forEach(function(r){if(!o||r.at<o.at)o=r});return o}
+  /* the first name only, never a bracket, and Zink's capitals made plain */
+  function nice(w){w=(String(w||'').replace(/[()\[\]{}<>]/g,' ').trim().split(/\s+/)[0]||'').slice(0,20);return w&&w===w.toUpperCase()&&w!==w.toLowerCase()?w.charAt(0)+w.slice(1).toLowerCase():w}
+  function pub(r){return {lead:r.lead,at:r.at,how:r.how}}
+  function rec(x){return {lead:x.lead,at:x.at,end:x.end,s:x.s,how:x.how}}
+  function start(o){
+    o=o||{};var lead=String(o.lead||'').trim();if(!lead)return null;
+    var a=runs(),r=find(a,lead);
+    if(r)return pub(r);                   /* the same lead again, a second tap or Send again, keeps the clock it has */
+    r={lead:lead,who:nice(o.who),at:Date.now(),how:o.how==='tap'?'tap':'hand'};
+    a.push(r);while(a.length>MAXRUN)a.shift();wr(RUN,a);paint();return pub(r);
+  }
+  function fix(lead,at){at=+at;var a=runs(),r=find(a,lead);if(!r||!isFinite(at)||at<=0)return null;r.at=Math.min(at,Date.now());wr(RUN,a);paint();return pub(r)}
+  function drop(lead){lead=String(lead||'');var a=runs(),b=a.filter(function(r){return r.lead!==lead});if(b.length===a.length)return false;wr(RUN,b);if(sel===lead)sel='';paint();return true}
+  /* the box's answer to his tap. sent: the start moves to when the text went, if the box's time for it is a sane one.
+     not sent: no promise went out, so the clock goes. Not confirmed, or again, leaves it as it is */
+  function tick(lead,state,at,again){
+    var a=runs(),r=find(a,lead);if(!r||r.how!=='tap')return '';
+    if(state==='no'){drop(lead);return 'dropped'}
+    var t=Date.parse(at),now=Date.now();
+    if(state==='sent'&&!again&&isFinite(t)&&t>r.at-120000&&t<now+120000){var n=Math.min(Math.max(t,r.at),now);if(n!==r.at){r.at=n;wr(RUN,a);paint()}return 'sent'}
+    return '';
+  }
+  function stop(lead){
+    var a=runs(),r=find(a,lead);if(!r)return null;
+    var end=Date.now(),x={lead:r.lead,at:r.at,end:end,s:Math.max(0,Math.round((end-r.at)/1000)),how:r.how};
+    wr(RUN,a.filter(function(y){return y!==r}));
+    var L=rd(LOG).filter(okRec);L.unshift(x);wr(LOG,L.slice(0,KEEP));
+    res={x:x,who:r.who,until:end+SHOW};if(sel===r.lead)sel='';paint();return rec(x);
+  }
+  function list(n){return rd(LOG).filter(okRec).slice(0,n>0?n:KEEP).map(rec)}
+  function stats(n){var L=list(n>0?n:10),sum=0,inside=0;L.forEach(function(x){sum+=x.s;if(x.s<=DUE)inside++});return {n:L.length,avg:L.length?Math.round(sum/L.length):0,inside:inside}}
+  function fmt(s){s=Math.max(0,Math.floor(s));var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+(m<10?'0':''):'')+m+':'+(x<10?'0':'')+x}
+  function hm(t){var d=new Date(t),h=d.getHours(),m=d.getMinutes();return ((h%12)||12)+':'+(m<10?'0':'')+m+(h<12?'am':'pm')}
+  function tone(s){return s>DUE?'late':s>=WARN?'warn':'good'}
+  var X='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  function ring(){return '<svg class="cbk-r" viewBox="0 0 100 100" aria-hidden="true"><circle class="tr" cx="50" cy="50" r="44"/><circle class="pr" cx="50" cy="50" r="44" stroke-dasharray="'+CIRC+'" stroke-dashoffset="'+CIRC+'"/></svg>'}
+  function setRing(svg,frac){var p=svg&&svg.querySelector('.pr');if(p)p.setAttribute('stroke-dashoffset',(CIRC*(1-Math.max(0,Math.min(1,frac)))).toFixed(2))}
+  function q(root,s){return root.querySelector(s)}
+  function make(){
+    if(el)return;
+    el=document.createElement('div');el.id='cbk';el.hidden=true;
+    el.innerHTML='<button type="button" class="cbk-pill" aria-label="Callback clock">'+ring()+'<span class="cbk-t">0:00</span><span class="cbk-w"></span><span class="cbk-n"></span></button>';
+    sheet=document.createElement('div');sheet.id='cbkSheet';sheet.hidden=true;
+    sheet.innerHTML='<div class="cbk-dim"></div><div class="cbk-card" role="dialog" aria-label="Callback clock"><button type="button" class="cbk-x" aria-label="Close">'+X+'</button>'
+      +'<div class="cbk-who"></div><div class="cbk-sent"></div><div class="cbk-big">'+ring()+'<div class="cbk-bt">0:00</div></div><div class="cbk-due"></div>'
+      +'<button type="button" class="cbk-done">Called back</button><button type="button" class="cbk-cancel">Cancel</button><div class="cbk-others"></div><div class="cbk-stats"></div></div>';
+    document.body.appendChild(el);document.body.appendChild(sheet);
+    q(el,'.cbk-pill').addEventListener('click',function(){show(true)});
+    q(sheet,'.cbk-dim').addEventListener('click',function(){show(false)});
+    q(sheet,'.cbk-x').addEventListener('click',function(){show(false)});
+    q(sheet,'.cbk-done').addEventListener('click',function(){var r=shown();if(r)stop(r.lead)});
+    q(sheet,'.cbk-cancel').addEventListener('click',function(){var r=shown();if(r)drop(r.lead)});
+    q(sheet,'.cbk-others').addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('[data-lead]'):null;if(b){sel=b.getAttribute('data-lead');paint()}});
+  }
+  /* a computer has it in the corner, a phone in its top bar beside the lock */
+  function place(){
+    if(!el)return;
+    var top=document.getElementById('mobtop'),ph=!!(MQ&&MQ.matches&&top);
+    el.classList.toggle('top',ph);sheet.classList.toggle('top',ph);
+    if(ph){var lk=document.getElementById('mobLock');if(el.parentNode!==top)top.insertBefore(el,lk&&lk.parentNode===top?lk:null)}
+    else if(el.parentNode!==document.body)document.body.insertBefore(el,sheet);
+  }
+  function shown(){var a=runs();return find(a,sel)||oldest(a)}
+  function show(on){
+    if(on){var r=shown();if(!r&&!res)return;make();open=true;if(r&&!sel)sel=r.lead}
+    else{open=false;sel='';if(res&&!runs().length)res=null}
+    paint();
+  }
+  function paint(){
+    var a=runs(),now=Date.now();
+    if(res&&now>res.until)res=null;
+    if(!a.length&&!res){if(el){el.hidden=true;sheet.hidden=true}open=false;sel='';off();return}
+    make();place();on();
+    /* the pill: the clock running longest, or the one just stopped */
+    var o=oldest(a),s=o?(now-o.at)/1000:res.x.s,t=tone(s);
+    el.hidden=false;el.classList.toggle('late',!!o&&t==='late');el.style.setProperty('--cbk',COL[t]);
+    setRing(q(el,'.cbk-r'),s/DUE);q(el,'.cbk-t').textContent=fmt(s);q(el,'.cbk-w').textContent=(o?o.who:res.who)||'';q(el,'.cbk-n').textContent=a.length>1?'+'+(a.length-1):'';
+    sheet.hidden=!open;if(!open)return;
+    /* the card: the result just after Called back, otherwise the clock picked, the longest running first */
+    var R=!!res,r=R?null:shown(),S,who,sent,due,dc;
+    if(R){S=res.x.s;who=res.who;sent='Back in '+fmt(S);due=S>DUE?fmt(S-DUE)+' over':'Inside 15 mins';dc=S>DUE?'late':'good'}
+    else{S=(now-r.at)/1000;who=r.who;sent=(r.how==='tap'?'Intro sent ':'Started ')+hm(r.at);due=S>DUE?fmt(S-DUE)+' over':'Call by '+hm(r.at+DUE*1000);dc=S>DUE?'late':''}
+    sheet.classList.toggle('res',R);sheet.style.setProperty('--cbk',COL[tone(S)]);
+    q(sheet,'.cbk-who').textContent=who||'';q(sheet,'.cbk-sent').textContent=sent;
+    setRing(q(sheet,'.cbk-big .cbk-r'),S/DUE);q(sheet,'.cbk-bt').textContent=fmt(S);
+    var d=q(sheet,'.cbk-due');d.textContent=due;d.className='cbk-due'+(dc?' '+dc:'');
+    var box=q(sheet,'.cbk-others'),rows=R?[]:a.filter(function(x){return x.lead!==r.lead}).sort(function(x,y){return x.at-y.at}),key=rows.map(function(x){return x.lead}).join('|');
+    if(box.getAttribute('data-k')!==key){
+      box.setAttribute('data-k',key);box.textContent='';
+      rows.forEach(function(x){var b=document.createElement('button'),n=document.createElement('span'),m=document.createElement('b');b.type='button';b.className='cbk-o';b.setAttribute('data-lead',x.lead);n.textContent=x.who||'Another client';b.appendChild(n);b.appendChild(m);box.appendChild(b)});
+    }
+    Array.prototype.forEach.call(box.children,function(b){var x=find(a,b.getAttribute('data-lead'));if(x){var ss=(now-x.at)/1000;b.lastChild.textContent=fmt(ss);b.lastChild.style.color=COL[tone(ss)]}});
+    var st=stats(10);q(sheet,'.cbk-stats').textContent=st.n?'Average '+fmt(st.avg)+' · '+st.inside+' of '+st.n+' inside 15 mins':'';
+  }
+  function on(){if(!timer)timer=setInterval(paint,1000)}
+  function off(){if(timer){clearInterval(timer);timer=null}}
+  if(MQ){if(MQ.addEventListener)MQ.addEventListener('change',place);else if(MQ.addListener)MQ.addListener(place)}
+  window.addEventListener('storage',function(e){if(!e||e.key===null||e.key===RUN||e.key===LOG)paint()});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)paint()});
+  document.addEventListener('keydown',function(e){if(open&&e.key==='Escape')show(false)});
+  paint();
+  return {start:start,fix:fix,tick:tick,drop:drop,stop:stop,runs:function(){return runs().map(pub)},list:list,stats:stats,open:function(){show(true)},close:function(){show(false)}};
 })();
 </script>
 </body>

@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-13T07:59:12.335Z",
+ "updated": "2026-12-14T08:37:12.141Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -99,11 +99,15 @@
    "url": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release"
   },
   "used": {
-   "weekly": -3.9,
-   "clearance": -0.1,
-   "volume": 5.7,
-   "asOf": "2026-12-06",
+   "weekly": 1.9,
+   "clearance": -1.7,
+   "volume": -0.4,
+   "asOf": "2026-12-13",
    "history": [
+    {
+     "week": "2026-12-13",
+     "pct": 1.9
+    },
     {
      "week": "2026-12-06",
      "pct": -3.9
@@ -126,7 +130,7 @@
     }
    ],
    "src": "Datium Insights",
-   "url": "https://datiuminsights.com.au/weekly-market-update-7th-december-2026/"
+   "url": "https://datiuminsights.com.au/weekly-market-update-14th-december-2026/"
   },
   "newCars": {
    "total": 103325,
@@ -140,6 +144,18 @@
   }
  },
  "items": [
+  {
+   "t": "NAB tips first interest rate cut in May",
+   "u": "https://www.savings.com.au/news/nab-tips-first-interest-rate-cut-in-may",
+   "d": "2026-12-14",
+   "s": "Savings.com.au"
+  },
+  {
+   "t": "Weekly Market Update 14th December 2026",
+   "u": "https://datiuminsights.com.au/weekly-market-update-14th-december-2026/",
+   "d": "2026-12-13",
+   "s": "Datium Insights"
+  },
   {
    "t": "Resolve Finance targets repeat clients and referrals in broker marketing overhaul",
    "u": "https://www.brokernews.com.au/news/breaking-news/resolve-finance-targets-repeat-clients-and-referrals-in-broker-marketing-overhaul-290466.aspx",

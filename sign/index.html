@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#ffffff">
-<meta name="hub-sign-page" content="4">
+<meta name="hub-sign-page" content="5">
 <title>Documents to sign</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com">
@@ -181,7 +181,10 @@ small.tiny{font-size:12px;color:var(--mut)}
    every call to the server has a time limit and is sent again when it runs out, every wait says what it is waiting
    for, the pages come down while the agreement is read, and the last wait says when the signature is saved.
    Page 4, the same day, for server 8: the agreement and the viewing go to the server in one call, and the signing no
-   longer waits for the viewing to be on the record, because server 8 puts it there. Server 7 is still understood. */
+   longer waits for the viewing to be on the record, because server 8 puts it there. Server 7 is still understood.
+   Page 5, 14 Dec 2026, after a real signing took eight minutes to get through from one iPhone: the signature goes up
+   as a small picture, a signing is sent again beside itself and never cut off, hellos find a dead line before the
+   signing does, and the tick shows the moment the signature is on the record, with the copy sent behind it. */
 var API = '';
 var $ = function (id) { return document.getElementById(id); };
 var P = (function () { var h = {}; location.hash.replace(/^#/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) h[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); }); return h; })();
@@ -201,7 +204,7 @@ function stop(title, text, again) {
 // limit. A try that runs out, or comes back broken, is dropped and sent again: three tries, each given longer.
 // The server takes a repeat of a call as the same call, so nothing is ever done twice.
 var QUICK = [12000, 20000, 30000];
-var LIMITS = { unlock: [20000, 25000, 30000], page: [30000, 45000, 60000], doc: [30000, 45000, 60000], sigs: [30000, 45000, 60000], store: [30000, 45000] };
+var LIMITS = { unlock: [20000, 25000, 30000], page: [30000, 45000, 60000], doc: [30000, 45000, 60000], sigs: [30000, 45000, 60000], store: [30000, 45000, 60000] };
 var HICCUP = /Lock timeout|LockService|too many times|Service error|server error|Exceeded maximum|unavailable|timed out|failed while accessing|try again later/i;
 var NOLINE = 'No connection. Check your signal and try again';
 function call(action, extra, slow) {
@@ -222,14 +225,61 @@ function call(action, extra, slow) {
   }
   return once(0);
 }
-// a small hello to the server, so the line is awake when the signing is sent
+// The signing, from page 5, 14 Dec 2026. A real client's phone sent it three times and none reached the server: each
+// went down a line that had gone quiet while he read, and each was cut off to make way for the next. It got there
+// eight minutes later. So a signing is never cut off to be sent again. When it is not answered it is sent again BESIDE
+// the first, each down a line of its own, and the first answer back is the one. The server takes a repeat as the same
+// signing, so nothing is signed twice. A try that fails outright is sent again at once, and three of those with
+// nothing else on the way means there is no line at all. A try is given up after 30 seconds, to free its line.
+var HEDGE = [5000, 10000, 16000, 24000], LIFE = 30000, GIVE_UP = 75000;
+function signCall(extra) {
+  return new Promise(function (ok, no) {
+    var body = JSON.stringify(Object.assign({ action: 'sign', id: P.e, t: P.t, s: S.s, ip: S.ip, ua: UA }, extra || {}));
+    var over = false, live = [], timers = [], fails = 0;
+    function later(fn, ms) { var t = setTimeout(fn, ms); timers.push(t); return t; }
+    function end(fn, v) {
+      if (over) return;
+      over = true; timers.forEach(clearTimeout);
+      live.forEach(function (c) { try { c.abort(); } catch (x) {} });
+      fn(v);
+    }
+    function send() {
+      if (over || live.length >= 5) return;
+      var ctl = window.AbortController ? new AbortController() : { abort: function () {} };
+      live.push(ctl);
+      var life = later(function () { try { ctl.abort(); } catch (x) {} }, LIFE);
+      fetch(API + '?hubsign=1', { method: 'POST', body: body, redirect: 'follow', signal: ctl.signal })
+        .then(function (r) { return r.json(); })
+        .then(function (r) { if (r && r.ok === false && HICCUP.test(r.error || '')) throw new Error('hiccup'); end(ok, r); })
+        .catch(function () {
+          clearTimeout(life);
+          var i = live.indexOf(ctl); if (i >= 0) live.splice(i, 1);
+          if (over) return;
+          fails++;
+          if (live.length) return;
+          if (fails >= 3) return end(no, new Error(NOLINE));
+          later(send, 1200);
+        });
+    }
+    send();
+    HEDGE.forEach(function (ms) { later(send, ms); });
+    later(function more() { send(); later(more, 10000); }, 34000);
+    later(function () { end(no, new Error(NOLINE)); }, GIVE_UP);
+  });
+}
+// a small hello to the server, so the line is awake when the signing is sent. Its time limit is taken off the moment
+// it is answered
 function warm() {
   try {
-    var ctl = window.AbortController ? new AbortController() : null;
-    if (ctl) setTimeout(function () { try { ctl.abort(); } catch (x) {} }, 8000);
-    fetch(API + '?warm=1', { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { return r.text(); }).catch(function () {});
+    var ctl = window.AbortController ? new AbortController() : null, t = ctl ? setTimeout(function () { try { ctl.abort(); } catch (x) {} }, 6000) : 0;
+    var end = function () { clearTimeout(t); };
+    fetch(API + '?warm=1', { cache: 'no-store', signal: ctl ? ctl.signal : undefined }).then(function (r) { return r.text(); }).then(end, end);
   } catch (x) {}
 }
+// From page 5. A phone can hold several lines open to the server, and one that has gone dead only shows it when
+// something is sent down it. So when the Sign now sheet opens four hellos go at once, one down each line: a dead one
+// is found and dropped by a hello, before the signature is sent
+function wake() { for (var i = 0; i < 4; i++) warm(); }
 function ipLookup() {
   function t(p, ms) { return Promise.race([p, new Promise(function (_, no) { setTimeout(function () { no(new Error('slow')); }, ms); })]); }
   return t(fetch('https://1.1.1.1/cdn-cgi/trace').then(function (r) { return r.text(); }).then(function (x) { var m = /\bip=([0-9a-fA-F:.]+)/.exec(x); if (!m) throw 0; return m[1]; }), 3000)
@@ -265,7 +315,7 @@ function start() {
   .then(function () { return call('open'); }).then(function (r) {
     if (!r.ok) return stop('Can\'t open these documents', r.error);
     S.v = +r.v || 7;      // which server this is. From 8 it says so
-    if (r.status === 'signed' || r.status === 'completed') return stop('Already signed', 'These documents were signed. ' + (r.mailed === false ? 'Ask ' + (first(r.from) || 'the sender') + ' if you need a copy.' : 'Your copy was sent to you.'));
+    if (r.status === 'signed' || r.status === 'completed') return stop('Already signed', 'These documents were signed. ' + (r.mailed === false ? 'Ask ' + (first(r.from) || 'the sender') + ' if you need a copy.' : r.status === 'completed' ? 'Your copy was sent to you.' : 'Your copy comes to you by email.'));      // from page 5: signed and the copy not filed yet is not sent yet
     if (r.mine === 'signed') return stop('You have signed', waitText(r.waitingFor, r.mailed !== false, r.from));
     $('startSpin').classList.add('hide'); $('startBody').classList.remove('hide');
     $('fromLine').textContent = r.from + (r.title ? ', ' + r.title : '');
@@ -482,7 +532,7 @@ function trim(cv) {
   for (var y = 0; y < cv.height; y += 2) for (var x = 0; x < cv.width; x += 2) if (d[(y * cv.width + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) return null;
   var m = 8; x0 = Math.max(0, x0 - m); y0 = Math.max(0, y0 - m); x1 = Math.min(cv.width, x1 + m); y1 = Math.min(cv.height, y1 + m);
-  var s = Math.min(1, 700 / (x1 - x0)), o = document.createElement('canvas');
+  var s = Math.min(1, 520 / (x1 - x0)), o = document.createElement('canvas');      // 520 wide from page 5, was 700: a lighter picture, still twice what a box on the page shows
   o.width = Math.round((x1 - x0) * s); o.height = Math.round((y1 - y0) * s);
   o.getContext('2d').drawImage(cv, x0, y0, x1 - x0, y1 - y0, 0, 0, o.width, o.height);
   return o;
@@ -508,33 +558,81 @@ function useSig() {
   useSig.busy = true;
   fontIn(t).then(function () { useSig.busy = false; keepSig(typedCanvas(t)); });
 }
+// ---------- a small picture of a signature, from page 5
+// The phone's own PNG of a signature weighs about 50 KB, and one real signing had two of them to send. A signature is
+// one colour of ink on nothing, so it is written here as a PNG of 16 shades of that ink, about a fifth of the weight.
+// It is used only when the phone can pack it, it comes out smaller, and the phone can read it back. Otherwise the
+// phone's own PNG goes, as before
+var CRC = null;
+function crc(u8) {
+  var c, n, k, i;
+  if (!CRC) { CRC = []; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC[n] = c >>> 0; } }
+  c = 0xFFFFFFFF;
+  for (i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function pngPart(type, data) {
+  var o = new Uint8Array(12 + data.length), v = new DataView(o.buffer), i;
+  v.setUint32(0, data.length);
+  for (i = 0; i < 4; i++) o[4 + i] = type.charCodeAt(i);
+  o.set(data, 8);
+  v.setUint32(8 + data.length, crc(o.subarray(4, 8 + data.length)));
+  return o;
+}
+function small(cv) {
+  try {
+    if (!window.CompressionStream || !window.Response || !window.Blob || !Blob.prototype.stream) return Promise.resolve(null);
+    var w = cv.width, h = cv.height, d = cv.getContext('2d').getImageData(0, 0, w, h).data, raw = new Uint8Array((w + 1) * h), x, y, p = 0, q = 3;
+    for (y = 0; y < h; y++) { raw[p++] = 0; for (x = 0; x < w; x++, q += 4) raw[p++] = (d[q] * 15 + 127) / 255 | 0; }
+    var head = new Uint8Array(13), hv = new DataView(head.buffer), ink = new Uint8Array(48), clear = new Uint8Array(16), i;
+    hv.setUint32(0, w); hv.setUint32(4, h); head[8] = 8; head[9] = 3;
+    for (i = 0; i < 16; i++) { ink[i * 3] = 0x0b; ink[i * 3 + 1] = 0x1f; ink[i * 3 + 2] = 0x4d; clear[i] = i * 17; }
+    var made = new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer().then(function (z) {
+      var parts = [new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]), pngPart('IHDR', head), pngPart('PLTE', ink), pngPart('tRNS', clear), pngPart('IDAT', new Uint8Array(z)), pngPart('IEND', new Uint8Array(0))];
+      var n = 0, at = 0, png;
+      parts.forEach(function (a) { n += a.length; });
+      png = new Uint8Array(n);
+      parts.forEach(function (a) { png.set(a, at); at += a.length; });
+      // the phone reads it back before it is trusted
+      return new Promise(function (ok) {
+        var u = URL.createObjectURL(new Blob([png], { type: 'image/png' })), im = new Image();
+        im.onload = function () { URL.revokeObjectURL(u); ok(im.naturalWidth === w && im.naturalHeight === h ? png : null); };
+        im.onerror = function () { URL.revokeObjectURL(u); ok(null); };
+        im.src = u;
+      });
+    });
+    return Promise.race([made, wait(2500).then(function () { return null; })]).catch(function () { return null; });
+  } catch (x) { return Promise.resolve(null); }
+}
 function keepSig(cv) {
   if (!cv) return;
   var url = cv.toDataURL('image/png'), item = { url: url, bytes: unb64(url.split(',')[1]) };
+  item.ready = small(cv).then(function (b) { if (b && b.length < item.bytes.length) item.bytes = b; }).catch(function () {});
   if (kind === 'sign') { S.sig = item; S.method = mode === 'type' ? 'typed' : 'drawn'; } else S.init = item;
   var then = after; $('sheet').classList.add('hide'); after = null;
   if (then) then();
 }
 
-// ---------- 4. sign. The signature is saved first, and the wait says so. Then their copy is made and filed, then the tick:
-// a tick any sooner and they close the page before the copy is filed, and nobody gets it
+// ---------- 4. sign. The signature is saved first, and the wait says so. From page 5 the tick shows the moment it is on
+// the record, and their copy is made and filed behind the tick. If they close the page before the copy is filed the
+// Hub makes it, build 106, so nobody is left on a wait once they have signed
 var busy = false;
 function askFinish() {
   var n = S.env.fields.filter(function (f) { return f.type === 'sign' && mine(f); }).length;
   $('confirmTitle').textContent = 'Sign ' + S.env.docs.length + (S.env.docs.length === 1 ? ' document?' : ' documents?');
   $('confirmText').textContent = 'Your signature goes in ' + n + (n === 1 ? ' place' : ' places') + '. This is the same as signing on paper.';
   $('confirm').classList.remove('hide');
-  warm();
+  wake();
 }
 function state(s) { $('vDone').setAttribute('data-state', s); }
 function finish() {
   if (busy) return;
-  busy = true; S.again = false;
+  busy = true; S.again = false; clearTimeout(notSigned.h);
   $('confirm').classList.add('hide'); show('vDone'); state('saving');
   $('doneSpin').classList.remove('hide'); $('doneBody').classList.add('hide'); $('doneErr').classList.add('hide');
   $('doneSay').textContent = 'Saving your signature';
   // a try that ran out, or 12 seconds gone by, and the wait says so
-  var slow = function () { if (busy) $('doneSay').textContent = 'Your connection is slow. Still trying, keep this page open.'; };
+  var slow = function () { if (busy) $('doneSay').textContent = 'This is taking longer than usual. Keep this page open.'; };
   var clock = setTimeout(slow, 12000);
   // the server's record has the agreement, then the viewing, then the signing. The agreement has to be there, and is asked
   // again if it did not get through. Server 8 puts the viewing ahead of the signing itself when the signing says the
@@ -542,17 +640,16 @@ function finish() {
   var signed = S.signedEnv ? Promise.resolve({ ok: true, env: S.signedEnv, all: S.signedAll }) :
     S.consented.catch(function () { slow(); S.consented = consent(); return S.consented; })
       .then(function () { if (S.v >= 8) return; seen(); return Promise.race([S.viewed || Promise.resolve(), wait(8000)]); })
-      .then(function () { return call('sign', { sig: b64(S.sig.bytes), init: S.init ? b64(S.init.bytes) : '', method: S.method, values: S.values, seen: S.pic ? 1 : 0 }, slow); });
+      .then(function () { return Promise.all([S.sig.ready, S.init ? S.init.ready : null]); })
+      .then(function () { return signCall({ sig: b64(S.sig.bytes), init: S.init ? b64(S.init.bytes) : '', method: S.method, values: S.values, seen: S.pic ? 1 : 0 }); });
   signed.then(function (r) {
     if (!r.ok) throw new Error(r.error);
     S.signedEnv = r.env; S.signedAll = r.all !== false; clearTimeout(clock);
+    busy = false; S.copying = S.signedAll;
+    signedScreen();
     if (!S.signedAll) return;
-    $('doneSay').textContent = 'Signed. Getting your copy ready';
-    state('signed');
-    clock = setTimeout(function () { if (busy) $('doneSay').textContent = 'Signed. Still sending your copy, keep this page open.'; }, 25000);
-    return copy();
-  }).then(function () { busy = false; clearTimeout(clock); signedScreen(); })
-    .catch(function (err) { busy = false; clearTimeout(clock); if (S.signedEnv) { try { signedScreen(); } catch (x) {} } else notSigned(err); });
+    return copy().then(function () { S.copying = false; signedScreen(); });
+  }).catch(function (err) { busy = false; clearTimeout(clock); S.copying = false; if (S.signedEnv) { try { signedScreen(); } catch (x) {} } else notSigned(err); });
 }
 function whenText(iso) { try { return HubSeal.when(iso); } catch (x) { return ''; } }
 function copyLine(text) { $('copyLine').classList.remove('hide'); $('copyText').textContent = text; }
@@ -570,9 +667,10 @@ function signedScreen() {
   } else {
     $('doneTitle').textContent = 'All signed, thanks ' + first(S.who.name);
     $('doneText').textContent = 'Signed' + (w ? ' ' + w : '') + '.';
-    if (S.copied) { copyLine(S.who.email ? 'Your copy is on its way to your email too.' : 'Download your copy below.'); $('dlGo').classList.remove('hide'); }
+    if (S.copying) copyLine('Sending your copy now. Keep this page open a moment.');
+    else if (S.copied) { copyLine(S.who.email ? 'Your copy is on its way to your email too.' : 'Download your copy below.'); $('dlGo').classList.remove('hide'); }
     else copyLine((first((e.sender || {}).name) || 'The sender') + ' will send you your signed copy.');
-    state(S.copied ? 'done' : 'nocopy');
+    state(S.copying ? 'signed' : S.copied ? 'done' : 'nocopy');
   }
 }
 // their copy: the signatures put on the documents here, with the certificate, then filed and emailed by the server.
@@ -612,6 +710,9 @@ function notSigned(err) {
   $('retryGo').classList.toggle('hide', /open the link again|withdrawn|not valid/i.test(m));
   S.again = line;
   state('error');
+  // from page 5 it also goes again by itself, every 15 seconds while the page is on the screen
+  clearTimeout(notSigned.h);
+  if (line) notSigned.h = setTimeout(function () { if (document.visibilityState !== 'hidden') again(); else notSigned(err); }, 15000);
 }
 function again() { if (S.again && !busy && !S.signedEnv) finish(); }
 function checkDocs(docs, env) {

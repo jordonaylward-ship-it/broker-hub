@@ -8716,7 +8716,32 @@ function prep(c){
 }
 function has(c,t){return c.t.indexOf(t)&gt;=0}
 function timerOf(c){for(var i=0;i&lt;c.t.length;i++)if(TM[c.t[i]])return c.t[i];return ''}
-function dueAt(c){var t=timerOf(c);return t?addMonths(c.lc||c.c||c.u||Date.now(),TM[t]):0}
+/* build 112, 16 Dec 2026. His words: &quot;Anything with no time and needs to have a timer so this goes for only Auzloans
+   and MDF and birthdays of course if there are no timers on them, they need to have one and set it for like due now
+   if there is no contact at all and no tags&quot;. His books Ausloans and MDF, and anyone with a birthday on file, are
+   always on a timer. Never contacted, they are due from the day they were added. A lead won through ZBot, id z and
+   its application number, keeps the day it was won plus the timer, so a fresh client is not asked to check in */
+var FU_BOOKS=['Ausloans','MDF'],FU_T0=Date.now(),fuT=null;
+/* the tests written before build 112 prove everything else on the rules they were written to. test/common.py sets
+   window.__hubFuOff for them, and test/timers_test.py proves this rule with it unset. Nothing in the hub sets it */
+var FU_OFF=(function(){try{return window.__hubFuOff===true||(window.parent!==window&amp;&amp;window.parent.__hubFuOff===true)}catch(e){return false}})();
+function fuIn(c){if(c.bd)return true;for(var i=0;i&lt;FU_BOOKS.length;i++)if(has(c,FU_BOOKS[i]))return true;return false}
+function dueOf(c,tm,now){if(c.lc)return addMonths(c.lc,TM[tm]);var at=c.c||c.u||now;return (!FU_OFF&amp;&amp;!/^z\d+$/.test(String(c.id))&amp;&amp;fuIn(c))?at:addMonths(at,TM[tm])}
+function dueAt(c){var t=timerOf(c);return t?dueOf(c,t,Date.now()):0}
+/* only once this page has had a good sync, or when sync is not set up here: a device that has been away could
+   otherwise put Three Months back over a timer he changed on his other device */
+function fuReady(){var i;try{i=SY.info()}catch(e){return false}if(i.state==='old'||i.state==='off'||i.state==='none')return true;return !!i.joined&amp;&amp;i.at&gt;=FU_T0}
+function fuSoon(){if(FU_OFF||fuT||!C.length)return;fuT=setTimeout(function(){fuT=null;if(fuReady())inQ(fuNow)},300)}
+function fuNow(){
+  var tm=TM[S.after]?S.after:'Three Months',n=0;
+  for(var i=0;i&lt;C.length;i++){var c=C[i];if(timerOf(c)||has(c,DNC)||!fuIn(c))continue;setTimer(c,tm);touch(c);n++}
+  if(!n)return;
+  return flushNow().then(function(){
+    recount();var a=document.activeElement,typing=!!(a&amp;&amp;/^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)&amp;&amp;a.id!=='q');
+    if(view==='rev'&amp;&amp;$('rvGo')&amp;&amp;!cur&amp;&amp;!typing&amp;&amp;!rv.busy&amp;&amp;!rv.arm&amp;&amp;!rv.batch){var k0=rvKey();rvFresh();rvGroupPick();rvFresh();if(rvKey()!==k0)rvLoad();if(!rv.hand)rvAuto();drawRev()}
+    else draw(!typing);
+  });
+}
 function setTimer(c,name){c.t=c.t.filter(function(x){return !TM[x]});if(name)c.t.push(name)}
 function addTag(c,t){if(TM[t])setTimer(c,t);else if(!has(c,t))c.t.push(t)}
 function delTag(c,t){c.t=c.t.filter(function(x){return x!==t})}
@@ -9194,7 +9219,7 @@ var SY=(function(){
         await pull();
         if(want||st().up===2){await copyUp(false)}
       }
-      put({at:Date.now(),err:''});fails=0;said='ok';
+      put({at:Date.now(),err:''});fails=0;said='ok';fuSoon();
     }catch(e){
       if(e&amp;&amp;e.srv==='not allowed'){said='key';put({err:'key'});hello=false}
       else{said='wait';put({err:'wait'})}
@@ -9811,11 +9836,12 @@ function recount(){
     if(!c.lc)N.never++;else if(c.lc&gt;=wk){N.week++;if(!sp||sp(c))N.q.week++}
     if(!c.p)N.nophone++;if(!c.e)N.noemail++;
     if(sm&amp;&amp;!dn&amp;&amp;c.p){N.sms++;if(!sp||sp(c))N.q.sms++}
-    if(tm&amp;&amp;!dn){var d=addMonths(c.lc||c.c||c.u||now,TM[tm]);if(d&lt;=eod){N.due++;N.ready[tm]=(N.ready[tm]||0)+1;if(!sp||sp(c))N.q.due++}else if(d&lt;=soon){N.soon++;if(!sp||sp(c))N.q.soon++}}
+    if(tm&amp;&amp;!dn){var d=dueOf(c,tm,now);if(d&lt;=eod){N.due++;N.ready[tm]=(N.ready[tm]||0)+1;if(!sp||sp(c))N.q.due++}else if(d&lt;=soon){N.soon++;if(!sp||sp(c))N.q.soon++}}
     /* a birthday today, not wished yet. bdq is the same for who the tabs let in, and bdgo is who of those a text
        could go to now: a mobile, and not in touch already today */
     if(c.bd&amp;&amp;!dn&amp;&amp;bdOff(c,now)===0&amp;&amp;!bdDone(c,0,now)){N.bd++;if(!sp||sp(c)){N.bdq++;if(isMobile(c.p)&amp;&amp;!bdTouched(c,now))N.bdgo++}}
   }
+  fuSoon();   /* build 112: anyone of his who has no timer gets one */
 }
 
 /* ───────── filters ───────── */
@@ -10573,7 +10599,7 @@ function drawSide(){
   o+='&lt;/div&gt;';
   o+='&lt;div class=&quot;grp&quot;&gt;&lt;div class=&quot;fl&quot;&gt;&lt;span class=&quot;k&quot;&gt;Contacted&lt;/span&gt;&lt;span class=&quot;v'+(c.lc?'':' none')+'&quot;&gt;'+(c.lc?h(ago(c.lc))+'&lt;small&gt;'+h(fmtDate(c.lc))+'&lt;/small&gt;':'Never contacted')+'&lt;/span&gt;&lt;button class=&quot;mini&quot; data-a=&quot;today&quot;&gt;Contacted today&lt;/button&gt;&lt;/div&gt;'
     +(DP.can()&amp;&amp;isMobile(c.p)?'&lt;div class=&quot;fl&quot;&gt;&lt;span class=&quot;k&quot;&gt;Dialpad&lt;/span&gt;&lt;span class=&quot;v'+(c.dk?'':' none')+'&quot;&gt;'+(card.dp===c.id?'Checking':c.dk?'Checked '+h(agoShort(c.dk)):'Not checked')+'&lt;/span&gt;&lt;button class=&quot;mini&quot; data-a=&quot;dp&quot;'+(card.dp?' disabled':'')+'&gt;Check&lt;/button&gt;&lt;/div&gt;':'')+'&lt;/div&gt;';
-  o+='&lt;div class=&quot;lab&quot;&gt;Follow up&lt;span&gt;'+(tm&amp;&amp;d?h(dueWords(d))+', '+h(fmtDate(d)):'')+'&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;pick&quot;&gt;'+TIMERS.map(function(t){return '&lt;button data-a=&quot;timer&quot; data-t=&quot;'+t.n+'&quot; class=&quot;'+(tm===t.n?'on':'')+'&quot;&gt;'+t.n+'&lt;/button&gt;'}).join('')+'&lt;button data-a=&quot;timer&quot; data-t=&quot;&quot; class=&quot;'+(tm?'':'on')+'&quot;&gt;None&lt;/button&gt;&lt;/div&gt;';
+  o+='&lt;div class=&quot;lab&quot;&gt;Follow up&lt;span&gt;'+(tm&amp;&amp;d?h(dueWords(d))+', '+h(fmtDate(d)):'')+'&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;pick&quot;&gt;'+TIMERS.map(function(t){return '&lt;button data-a=&quot;timer&quot; data-t=&quot;'+t.n+'&quot; class=&quot;'+(tm===t.n?'on':'')+'&quot;&gt;'+t.n+'&lt;/button&gt;'}).join('')+''+(FU_OFF||has(c,DNC)||!fuIn(c)?'&lt;button data-a=&quot;timer&quot; data-t=&quot;&quot; class=&quot;'+(tm?'':'on')+'&quot;&gt;None&lt;/button&gt;':'')+'&lt;/div&gt;';   /* build 112 */
   var rest=c.t.filter(function(t){return !TM[t]}).sort(function(a,b){return tagRank(a)-tagRank(b)});
   o+='&lt;div class=&quot;lab&quot;&gt;Tags&lt;/div&gt;&lt;div class=&quot;tagsed&quot;&gt;'+rest.map(function(t){return pill(t,true)}).join('')+'&lt;button class=&quot;mini&quot; data-a=&quot;tag-add&quot;&gt;Add tag&lt;/button&gt;&lt;/div&gt;';
   o+='&lt;div class=&quot;lab&quot;&gt;Notes&lt;/div&gt;&lt;textarea class=&quot;notes&quot; id=&quot;notes&quot; rows=&quot;3&quot;&gt;'+h(c.n||'')+'&lt;/textarea&gt;';
@@ -11089,7 +11115,8 @@ window.HC={sent:function(){return sentRows().map(function(r){var w=sentWhat(r);r
   box:function(){return OUT.box()},out:function(){return OUT.all},topics:function(){return BX.topics()},poll:function(){return BX.poll()},mapTag:mapTag,
   rv:function(){return {grp:rv.grp,ch:rv.ch,n:rv.n,picked:Array.from(rv.picked),batch:rv.batch,busy:rv.busy,arm:!!rv.arm,note:rv.note}},
   bd:function(){return {today:N.bd,q:N.bdq,go:N.bdgo,list:buildBdays().map(function(c){return c.id})}},bdCalc:function(bd,now){return bdOff({bd:okBd(bd)},now)},bdFrom:bdFrom,takeIn:takeIn,
-  sync:function(){return SY.info()},syncNow:function(){return SY.now()},syncOut:function(){return SY.outCount()},flushed:function(){return inQ(function(){return dirty.size?flushNow():null})}};
+  sync:function(){return SY.info()},syncNow:function(){return SY.now()},syncOut:function(){return SY.outCount()},flushed:function(){return inQ(function(){return dirty.size?flushNow():null})},
+  due:function(id){var c=byId.get(id);return c?dueAt(c):0},won:applyWon,fu:function(){return {off:FU_OFF,ready:fuReady(),t0:FU_T0}}};   /* build 112 */
 })();
 &lt;/script&gt;
 &lt;/body&gt;

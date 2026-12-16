@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-15T14:41:46.468Z",
+ "updated": "2026-12-16T08:56:18.360Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -159,7 +159,7 @@
   {
    "t": "NAB tips first interest rate cut in May",
    "u": "https://www.savings.com.au/news/nab-tips-first-interest-rate-cut-in-may",
-   "d": "2026-12-14",
+   "d": "2026-12-15",
    "s": "Savings.com.au"
   },
   {
@@ -193,18 +193,6 @@
    "s": "Savings.com.au"
   },
   {
-   "t": "The market reacts to the RBA's latest decision",
-   "u": "https://www.brokernews.com.au/news/breaking-news/the-market-reacts-to-the-rbas-latest-decision-290451.aspx",
-   "d": "2026-12-08",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "The RBA makes last interest rate call for 2026",
-   "u": "https://www.brokernews.com.au/news/breaking-news/the-rba-makes-last-interest-rate-call-for-2026-290446.aspx",
-   "d": "2026-12-08",
-   "s": "Australian Broker"
-  },
-  {
    "t": "RBA December Cash Rate Decision: Live Updates",
    "u": "https://www.savings.com.au/news/rba-december-2026-cash-rate-live-updates",
    "d": "2026-12-08",
@@ -215,6 +203,18 @@
    "u": "https://www.savings.com.au/news/rba-holds-rates-at-final-meeting-of-2026",
    "d": "2026-12-08",
    "s": "Savings.com.au"
+  },
+  {
+   "t": "The market reacts to the RBA's latest decision",
+   "u": "https://www.brokernews.com.au/news/breaking-news/the-market-reacts-to-the-rbas-latest-decision-290451.aspx",
+   "d": "2026-12-08",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "The RBA makes last interest rate call for 2026",
+   "u": "https://www.brokernews.com.au/news/breaking-news/the-rba-makes-last-interest-rate-call-for-2026-290446.aspx",
+   "d": "2026-12-08",
+   "s": "Australian Broker"
   },
   {
    "t": "MG Australia won’t reaffirm its top-three sales target",
@@ -346,18 +346,6 @@
    "t": "Government modelling assumes 95 per cent electrified new-car sales by 2035",
    "u": "https://www.carexpert.com.au/car-news/government-modelling-assumes-95-per-cent-electrified-new-car-sales-by-2035",
    "d": "2026-12-02",
-   "s": "CarExpert"
-  },
-  {
-   "t": "ASIC warns licensees over AI-powered lead generation",
-   "u": "https://www.brokernews.com.au/news/breaking-news/asic-warns-licensees-over-aipowered-lead-generation-290406.aspx",
-   "d": "2026-12-01",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "GAC targets top ten in Australian new-car sales by 2028",
-   "u": "https://www.carexpert.com.au/car-news/gac-targets-top-ten-in-australian-new-car-sales-by-2028",
-   "d": "2026-12-01",
    "s": "CarExpert"
   }
  ],

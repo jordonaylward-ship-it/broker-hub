@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-16T08:56:18.360Z",
+ "updated": "2026-12-17T00:57:27.873Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -144,6 +144,24 @@
   }
  },
  "items": [
+  {
+   "t": "FBAA becomes first broker association to achieve ISO 9001 certification",
+   "u": "https://www.brokernews.com.au/news/breaking-news/fbaa-becomes-first-broker-association-to-achieve-iso-9001-certification-290487.aspx",
+   "d": "2026-12-16",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "Wave Money elevates Adam Robson to head of distribution as non-bank broker push accelerates",
+   "u": "https://www.brokernews.com.au/news/breaking-news/wave-money-elevates-adam-robson-to-head-of-distribution-as-nonbank-broker-push-accelerates-290486.aspx",
+   "d": "2026-12-16",
+   "s": "Australian Broker"
+  },
+  {
+   "t": "Mitsubishi admits slipping sales may not recover",
+   "u": "https://www.carexpert.com.au/car-news/mitsubishi-admits-slipping-sales-may-not-recover",
+   "d": "2026-12-16",
+   "s": "CarExpert"
+  },
   {
    "t": "NAB tips first interest rate cut in May",
    "u": "https://www.savings.com.au/news/nab-tips-first-interest-rate-cut-in-may",
@@ -322,30 +340,6 @@
    "t": "VFACTS November 2026: New-vehicle sales rise on the back of Chinese cars, EVs",
    "u": "https://www.carexpert.com.au/car-news/vfacts-november-2026-new-vehicle-sales-rise-on-the-back-of-chinese-cars-evs",
    "d": "2026-12-03",
-   "s": "CarExpert"
-  },
-  {
-   "t": "Low emissions vehicle growth drives strong market",
-   "u": "https://www.fcai.com.au/low-emissions-vehicle-growth-drives-strong-market/",
-   "d": "2026-12-02",
-   "s": "FCAI"
-  },
-  {
-   "t": "Broker spotlight: helping Gen Z and millennials get into the market",
-   "u": "https://www.brokernews.com.au/speciality/spotlight-series/broker-spotlight-helping-gen-z-and-millennials-get-into-the-market-290413.aspx",
-   "d": "2026-12-02",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "MFAA helps brokers navigate ASIC's best interest duty review through series of webinars",
-   "u": "https://www.brokernews.com.au/news/breaking-news/mfaa-helps-brokers-navigate-asics-best-interest-duty-review-through-series-of-webinars-290412.aspx",
-   "d": "2026-12-02",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Government modelling assumes 95 per cent electrified new-car sales by 2035",
-   "u": "https://www.carexpert.com.au/car-news/government-modelling-assumes-95-per-cent-electrified-new-car-sales-by-2035",
-   "d": "2026-12-02",
    "s": "CarExpert"
   }
  ],

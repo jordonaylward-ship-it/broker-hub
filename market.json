@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-18T22:50:21.841Z",
+ "updated": "2026-12-19T22:12:54.979Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -275,36 +275,6 @@
    "u": "https://www.brokernews.com.au/news/breaking-news/ondeck-lifts-unsecured-business-loan-limit-as-broker-demand-surges-290440.aspx",
    "d": "2026-12-06",
    "s": "Australian Broker"
-  },
-  {
-   "t": "RBA set to hold cash rate after year of five hikes",
-   "u": "https://www.savings.com.au/news/rba-set-to-hold-cash-rate-after-year-of-five-hikes",
-   "d": "2026-12-04",
-   "s": "Savings.com.au"
-  },
-  {
-   "t": "RBA set to hold cash rate after year of five hikes",
-   "u": "https://www.savings.com.au/news/rba-set-to-hold-cash-rate-after-year-of-five-hikes",
-   "d": "2026-12-04",
-   "s": "Savings.com.au"
-  },
-  {
-   "t": "Will the RBA raise rates again?",
-   "u": "https://www.brokernews.com.au/news/breaking-news/will-the-rba-raise-rates-again-290434.aspx",
-   "d": "2026-12-04",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "AUSTRAC chief Brendan Thomas named ASIC deputy chair from January",
-   "u": "https://www.brokernews.com.au/news/breaking-news/austrac-chief-brendan-thomas-named-asic-deputy-chair-from-january-290433.aspx",
-   "d": "2026-12-04",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Australia has a new cheapest dual-cab ute, and it has few safety nannies",
-   "u": "https://www.carexpert.com.au/car-news/australia-has-a-new-cheapest-dual-cab-ute-and-it-has-few-safety-nannies",
-   "d": "2026-12-04",
-   "s": "CarExpert"
   }
  ],
  "errors": [

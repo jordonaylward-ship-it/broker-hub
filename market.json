@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-19T22:12:54.979Z",
+ "updated": "2026-12-20T22:27:28.961Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -99,11 +99,15 @@
    "url": "https://www.abs.gov.au/statistics/economy/price-indexes-and-inflation/consumer-price-index-australia/latest-release"
   },
   "used": {
-   "weekly": 1.9,
-   "clearance": -1.7,
-   "volume": -0.4,
-   "asOf": "2026-12-13",
+   "weekly": -2.5,
+   "clearance": -1.4,
+   "volume": 9.4,
+   "asOf": "2026-12-20",
    "history": [
+    {
+     "week": "2026-12-20",
+     "pct": -2.5
+    },
     {
      "week": "2026-12-13",
      "pct": 1.9
@@ -130,7 +134,7 @@
     }
    ],
    "src": "Datium Insights",
-   "url": "https://datiuminsights.com.au/weekly-market-update-14th-december-2026/"
+   "url": "https://datiuminsights.com.au/weekly-market-update-21st-december-2026/"
   },
   "newCars": {
    "total": 103325,
@@ -144,6 +148,12 @@
   }
  },
  "items": [
+  {
+   "t": "Weekly Market Update 21st December 2026",
+   "u": "https://datiuminsights.com.au/weekly-market-update-21st-december-2026/",
+   "d": "2026-12-20",
+   "s": "Datium Insights"
+  },
   {
    "t": "FBAA becomes first broker association to achieve ISO 9001 certification",
    "u": "https://www.brokernews.com.au/news/breaking-news/fbaa-becomes-first-broker-association-to-achieve-iso-9001-certification-290487.aspx",

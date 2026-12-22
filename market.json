@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-22T01:29:32.184Z",
+ "updated": "2026-12-22T23:51:36.002Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -257,5 +257,8 @@
    "s": "CarExpert"
   }
  ],
- "errors": []
+ "errors": [
+  "fcai: HTTP 403",
+  "feed FCAI: HTTP 403"
+ ]
 }

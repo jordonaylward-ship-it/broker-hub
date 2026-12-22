@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; script-src 'sha256-B7NVhJgAnuj7twCDV3doAhqFeO6eZJfyY4Q5nkkovhc='; style-src 'sha256-hPZyNQYLjP0dBvGS6m+/fpFcbehBgGEJNpeX8l8JxUY='; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Admin diagnostics</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:#f1f2f4;color:#2b313a;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:520px;margin:0 auto;padding:14px 16px 24px}
+h1{font-size:17px;margin:0 0 2px;font-weight:600;color:#39414d}
+.sub{margin:0 0 10px;color:#6c7480;font-size:12px}
+.note{margin:0 0 12px;padding:9px 11px;background:#fff;border:1px solid #d5d9df;border-left:3px solid #8a94a3;border-radius:4px;font-size:13px}
+.row{display:flex;gap:12px;align-items:flex-start}
+#board{display:block;background:#eceef1;border:1px solid #c3c8d0;border-radius:3px;flex:none}
+.side{flex:1;min-width:104px;display:flex;flex-direction:column;gap:8px}
+.stat{background:#fff;border:1px solid #d5d9df;border-radius:4px;padding:6px 9px}
+.stat span{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#7a828e}
+.stat b{display:block;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+#next{display:block;margin-top:4px}
+button{font:inherit;font-weight:600;color:#2b313a;background:#fff;border:1px solid #b9bfc9;border-radius:4px;min-height:44px;padding:0 10px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button:active{background:#e4e7ec}
+#start{background:#4a5564;border-color:#4a5564;color:#fff}
+#start:active{background:#3b4450}
+#status{margin:0;font-size:12px;color:#6c7480}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+#down{grid-column:1 / span 2}
+.keybox{margin-top:12px;padding:10px 12px;background:#fff;border:1px solid #8a94a3;border-radius:4px}
+.keybox[hidden]{display:none}
+.keybox span{display:block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#7a828e;margin-bottom:3px}
+.keybox code{font:600 14px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.help{margin:12px 0 0;color:#7a828e;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Admin diagnostics</h1>
+<p class="sub">Internal maintenance page. Display and input check.</p>
+<p class="note">Anyone who scores 50,000 gets the admin recovery key. It is shown on this page.</p>
+<div class="row">
+<canvas id="board" width="240" height="440"></canvas>
+<div class="side">
+<div class="stat"><span>Score</span><b id="score">0</b></div>
+<div class="stat"><span>Lines</span><b id="lines">0</b></div>
+<div class="stat"><span>Next</span><canvas id="next" width="56" height="56"></canvas></div>
+<button id="start" type="button">Start</button>
+<p id="status">Ready</p>
+</div>
+</div>
+<div class="pad">
+<button id="left" type="button">Left</button>
+<button id="turn" type="button">Turn</button>
+<button id="right" type="button">Right</button>
+<button id="down" type="button">Down</button>
+<button id="drop" type="button">Drop</button>
+</div>
+<div id="keybox" class="keybox" hidden>
+<span>Admin recovery key</span>
+<code id="key"></code>
+</div>
+<p class="help">Arrow keys move and turn. Space drops. P pauses.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var COLS = 12, ROWS = 22, GOAL = 50000;
+  var PTS = [0, 100, 300, 500, 800];
+  var SHAPES = [
+    [[1, 1, 1, 1]],
+    [[1, 1], [1, 1]],
+    [[0, 1, 0], [1, 1, 1]],
+    [[1, 0, 0], [1, 1, 1]],
+    [[0, 0, 1], [1, 1, 1]],
+    [[0, 1, 1], [1, 1, 0]],
+    [[1, 1, 0], [0, 1, 1]]
+  ];
+  var TONES = ['#5f6b7a', '#8a8f98', '#6b7f86', '#857f76', '#70798c', '#7c8a7a', '#8a7d86'];
+  var K = [26, 40, 48, 163, 205, 251, 191, 229, 178, 191, 49, 91, 89, 112, 8, 8, 41, 51, 216, 204, 209, 242, 227, 219, 194, 122, 66, 116, 114, 6, 39, 62, 42, 180];
+
+  function $(id) { return document.getElementById(id); }
+  var board = $('board'), nextC = $('next');
+  var g = board.getContext('2d'), ng = nextC.getContext('2d');
+  var scoreEl = $('score'), linesEl = $('lines'), statusEl = $('status'), startBtn = $('start');
+  var keyBox = $('keybox'), keyEl = $('key');
+
+  var cell = 20, grid = [], cur = null, nxt = 0, score = 0, lines = 0, timer = null, state = 'ready', shown = false;
+
+  function blank() { var r = [], x; for (x = 0; x < COLS; x++) r.push(0); return r; }
+  function clear() { var y; grid = []; for (y = 0; y < ROWS; y++) grid.push(blank()); }
+  function each(m, f) { var x, y; for (y = 0; y < m.length; y++) for (x = 0; x < m[y].length; x++) if (m[y][x]) f(x, y); }
+  function fits(m, px, py) {
+    var ok = true;
+    each(m, function (dx, dy) {
+      var x = px + dx, y = py + dy;
+      if (x < 0 || x >= COLS || y >= ROWS || (y >= 0 && grid[y][x])) ok = false;
+    });
+    return ok;
+  }
+  function rot(m) {
+    var h = m.length, w = m[0].length, r = [], x, y;
+    for (x = 0; x < w; x++) { r[x] = []; for (y = 0; y < h; y++) r[x][y] = m[h - 1 - y][x]; }
+    return r;
+  }
+  function pick() { return Math.floor(Math.random() * SHAPES.length); }
+  function wait() { return Math.max(150, 800 - Math.floor(lines / 10) * 60); }
+
+  function size() {
+    var w = Math.min(window.innerWidth || 360, 520) - 32 - 12 - 108;
+    var h = (window.innerHeight || 700) - 270;
+    var r = window.devicePixelRatio || 1;
+    cell = Math.max(12, Math.min(22, Math.floor(Math.min(w / COLS, h / ROWS))));
+    board.width = Math.round(COLS * cell * r); board.height = Math.round(ROWS * cell * r);
+    board.style.width = COLS * cell + 'px'; board.style.height = ROWS * cell + 'px';
+    g.setTransform(r, 0, 0, r, 0, 0);
+    nextC.width = Math.round(56 * r); nextC.height = Math.round(56 * r);
+    nextC.style.width = '56px'; nextC.style.height = '56px';
+    ng.setTransform(r, 0, 0, r, 0, 0);
+  }
+  function box(c, x, y, s, tone) { c.fillStyle = tone; c.fillRect(x * s + 1, y * s + 1, s - 2, s - 2); }
+  function draw() {
+    var x, y, m, ox, oy;
+    g.fillStyle = '#eceef1'; g.fillRect(0, 0, COLS * cell, ROWS * cell);
+    g.fillStyle = '#e1e4e9';
+    for (x = 1; x < COLS; x++) g.fillRect(x * cell, 0, 1, ROWS * cell);
+    for (y = 0; y < ROWS; y++) for (x = 0; x < COLS; x++) if (grid[y][x]) box(g, x, y, cell, TONES[grid[y][x] - 1]);
+    if (cur && state !== 'ready') each(cur.m, function (dx, dy) { if (cur.y + dy >= 0) box(g, cur.x + dx, cur.y + dy, cell, TONES[cur.t]); });
+    ng.fillStyle = '#f6f7f9'; ng.fillRect(0, 0, 56, 56);
+    if (state !== 'ready') {
+      m = SHAPES[nxt]; ox = (4 - m[0].length) / 2; oy = (4 - m.length) / 2;
+      each(m, function (dx, dy) { box(ng, ox + dx, oy + dy, 14, TONES[nxt]); });
+    }
+  }
+  function show() {
+    var i, s;
+    scoreEl.textContent = String(score).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    linesEl.textContent = String(lines);
+    statusEl.textContent = state === 'run' ? 'Running' : state === 'pause' ? 'Paused' : state === 'over' ? 'Ended. Press Start to run again.' : 'Ready';
+    startBtn.textContent = state === 'run' ? 'Pause' : state === 'pause' ? 'Resume' : 'Start';
+    if (!shown && score >= GOAL) {
+      shown = true; s = '';
+      for (i = 0; i < K.length; i++) s += String.fromCharCode(K[i] ^ ((i * 17 + 91) & 255));
+      keyEl.textContent = s; keyBox.hidden = false;
+    }
+  }
+
+  function stop() { if (timer !== null) { clearTimeout(timer); timer = null; } }
+  function go() { stop(); timer = setTimeout(tick, wait()); }
+  function end() { state = 'over'; stop(); show(); }
+  function spawn() {
+    var t = nxt, m = SHAPES[t];
+    nxt = pick();
+    cur = { t: t, m: m, x: Math.floor((COLS - m[0].length) / 2), y: 0 };
+    if (!fits(cur.m, cur.x, cur.y)) end();
+  }
+  function lock() {
+    var n = 0, x, y, full;
+    each(cur.m, function (dx, dy) { if (cur.y + dy >= 0) grid[cur.y + dy][cur.x + dx] = cur.t + 1; });
+    for (y = ROWS - 1; y >= 0; y--) {
+      full = true;
+      for (x = 0; x < COLS; x++) if (!grid[y][x]) { full = false; break; }
+      if (full) { grid.splice(y, 1); grid.unshift(blank()); n++; y++; }
+    }
+    if (n) { lines += n; score += PTS[Math.min(n, 4)]; }
+    spawn();
+    show();
+  }
+  function down() { if (fits(cur.m, cur.x, cur.y + 1)) cur.y++; else lock(); }
+  function tick() {
+    timer = null;
+    if (state !== 'run') return;
+    down(); draw();
+    if (state === 'run') timer = setTimeout(tick, wait());
+  }
+  function act(k) {
+    var r, ks, i;
+    if (state !== 'run') return;
+    if (k === 'left') { if (fits(cur.m, cur.x - 1, cur.y)) cur.x--; }
+    else if (k === 'right') { if (fits(cur.m, cur.x + 1, cur.y)) cur.x++; }
+    else if (k === 'turn') {
+      r = rot(cur.m); ks = [0, -1, 1, -2, 2];
+      for (i = 0; i < ks.length; i++) if (fits(r, cur.x + ks[i], cur.y)) { cur.m = r; cur.x += ks[i]; break; }
+    }
+    else if (k === 'down') down();
+    else if (k === 'drop') { while (fits(cur.m, cur.x, cur.y + 1)) cur.y++; lock(); }
+    draw();
+  }
+  function start() {
+    clear(); score = 0; lines = 0; state = 'run';
+    nxt = pick(); spawn();
+    show(); draw(); go();
+  }
+  function pause() {
+    if (state === 'run') { state = 'pause'; stop(); }
+    else if (state === 'pause') { state = 'run'; go(); }
+    show();
+  }
+  function button() { if (state === 'run' || state === 'pause') pause(); else start(); }
+
+  var KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'turn', ArrowDown: 'down', ' ': 'drop', Spacebar: 'drop' };
+  window.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (KEYS[k]) { e.preventDefault(); act(KEYS[k]); }
+    else if (k === 'p' || k === 'P') pause();
+    else if (k === 'Enter' && document.activeElement !== startBtn && (state === 'ready' || state === 'over')) start();
+  });
+  startBtn.addEventListener('click', function () { button(); startBtn.blur(); });
+
+  var hold = null;
+  function release() { if (hold !== null) { clearTimeout(hold); hold = null; } }
+  function press(name, again) {
+    var el = $(name);
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); release(); act(name);
+      if (again) hold = setTimeout(function loop() { act(name); hold = setTimeout(loop, 90); }, 260);
+    });
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('pointerleave', release);
+  }
+  press('left', true); press('right', true); press('down', true); press('turn', false); press('drop', false);
+
+  window.addEventListener('resize', function () { size(); draw(); });
+  clear(); size(); show(); draw();
+})();
+</script>
+</body>
+</html>

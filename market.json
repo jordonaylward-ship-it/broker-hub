@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-20T22:27:28.961Z",
+ "updated": "2026-12-22T01:29:32.184Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -149,6 +149,12 @@
  },
  "items": [
   {
+   "t": "Spotlight: Pjay Shrestha on bridging Australia's talent gap and reshaping broker recruitment",
+   "u": "https://www.brokernews.com.au/speciality/spotlight-series/spotlight-pjay-shrestha-on-bridging-australias-talent-gap-and-reshaping-broker-recruitment-290483.aspx",
+   "d": "2026-12-21",
+   "s": "Australian Broker"
+  },
+  {
    "t": "Weekly Market Update 21st December 2026",
    "u": "https://datiuminsights.com.au/weekly-market-update-21st-december-2026/",
    "d": "2026-12-20",
@@ -249,46 +255,7 @@
    "u": "https://www.carexpert.com.au/car-news/mg-australia-wont-reaffirm-its-top-three-sales-target",
    "d": "2026-12-08",
    "s": "CarExpert"
-  },
-  {
-   "t": "What happens if your bank or lender goes bust?",
-   "u": "https://www.savings.com.au/savings-accounts/what-happens-if-your-bank-or-lender-goes-bust",
-   "d": "2026-12-07",
-   "s": "Savings.com.au"
-  },
-  {
-   "t": "What happens if your bank or lender goes bust?",
-   "u": "https://www.savings.com.au/savings-accounts/what-happens-if-your-bank-or-lender-goes-bust",
-   "d": "2026-12-07",
-   "s": "Savings.com.au"
-  },
-  {
-   "t": "Volkswagen axes its cheapest SUV Down Under, \"remains firmly committed to Australia\"",
-   "u": "https://www.carexpert.com.au/car-news/volkswagen-axes-its-cheapest-suv-down-under-remains-firmly-committed-to-australia",
-   "d": "2026-12-07",
-   "s": "CarExpert"
-  },
-  {
-   "t": "Weekly Market Update 7th December 2026",
-   "u": "https://datiuminsights.com.au/weekly-market-update-7th-december-2026/",
-   "d": "2026-12-06",
-   "s": "Datium Insights"
-  },
-  {
-   "t": "Rate hikes or relief? Brokers weigh in on the RBA's next move",
-   "u": "https://www.brokernews.com.au/news/breaking-news/rate-hikes-or-relief-brokers-weigh-in-on-the-rbas-next-move-290438.aspx",
-   "d": "2026-12-06",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "OnDeck lifts unsecured business loan limit as broker demand surges",
-   "u": "https://www.brokernews.com.au/news/breaking-news/ondeck-lifts-unsecured-business-loan-limit-as-broker-demand-surges-290440.aspx",
-   "d": "2026-12-06",
-   "s": "Australian Broker"
   }
  ],
- "errors": [
-  "fcai: HTTP 403",
-  "feed FCAI: HTTP 403"
- ]
+ "errors": []
 }

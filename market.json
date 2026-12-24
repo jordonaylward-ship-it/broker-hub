@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-23T23:44:23.790Z",
+ "updated": "2026-12-24T23:29:12.047Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -216,7 +216,10 @@
   }
  ],
  "errors": [
+  "abs: HTTP 503",
   "fcai: HTTP 403",
-  "feed FCAI: HTTP 403"
+  "datium: HTTP 403",
+  "feed FCAI: HTTP 403",
+  "feed Datium Insights: HTTP 403"
  ]
 }

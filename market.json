@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-25T23:27:46.309Z",
+ "updated": "2026-12-26T22:49:13.288Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -201,23 +201,13 @@
    "u": "https://datiuminsights.com.au/weekly-market-update-14th-december-2026/",
    "d": "2026-12-13",
    "s": "Datium Insights"
-  },
-  {
-   "t": "Resolve Finance targets repeat clients and referrals in broker marketing overhaul",
-   "u": "https://www.brokernews.com.au/news/breaking-news/resolve-finance-targets-repeat-clients-and-referrals-in-broker-marketing-overhaul-290466.aspx",
-   "d": "2026-12-11",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Kia won’t give up petrol and diesel as hybrids and EVs near half its Australian sales",
-   "u": "https://www.carexpert.com.au/car-news/kia-wont-give-up-petrol-and-diesel-as-hybrids-and-evs-near-half-its-australian-sales",
-   "d": "2026-12-11",
-   "s": "CarExpert"
   }
  ],
  "errors": [
   "abs: HTTP 503",
+  "fcai: fetch failed",
   "datium: HTTP 403",
+  "feed FCAI: HTTP 403",
   "feed Datium Insights: HTTP 403"
  ]
 }

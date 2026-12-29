@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-27T22:54:06.846Z",
+ "updated": "2026-12-29T02:27:22.576Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -195,12 +195,6 @@
    "u": "https://www.carexpert.com.au/car-news/2027-xpeng-g9l-to-be-australias-cheapest-seven-seat-electric-suv",
    "d": "2026-12-15",
    "s": "CarExpert"
-  },
-  {
-   "t": "Weekly Market Update 14th December 2026",
-   "u": "https://datiuminsights.com.au/weekly-market-update-14th-december-2026/",
-   "d": "2026-12-13",
-   "s": "Datium Insights"
   }
  ],
  "errors": [

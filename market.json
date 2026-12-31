@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-30T00:43:27.107Z",
+ "updated": "2026-12-31T00:28:58.514Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -159,24 +159,6 @@
    "u": "https://datiuminsights.com.au/weekly-market-update-21st-december-2026/",
    "d": "2026-12-20",
    "s": "Datium Insights"
-  },
-  {
-   "t": "FBAA becomes first broker association to achieve ISO 9001 certification",
-   "u": "https://www.brokernews.com.au/news/breaking-news/fbaa-becomes-first-broker-association-to-achieve-iso-9001-certification-290487.aspx",
-   "d": "2026-12-16",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Wave Money elevates Adam Robson to head of distribution as non-bank broker push accelerates",
-   "u": "https://www.brokernews.com.au/news/breaking-news/wave-money-elevates-adam-robson-to-head-of-distribution-as-nonbank-broker-push-accelerates-290486.aspx",
-   "d": "2026-12-16",
-   "s": "Australian Broker"
-  },
-  {
-   "t": "Mitsubishi admits slipping sales may not recover",
-   "u": "https://www.carexpert.com.au/car-news/mitsubishi-admits-slipping-sales-may-not-recover",
-   "d": "2026-12-16",
-   "s": "CarExpert"
   }
  ],
  "errors": [

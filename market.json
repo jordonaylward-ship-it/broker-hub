@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-31T00:28:58.514Z",
+ "updated": "2027-01-01T00:42:29.790Z",
  "numbers": {
   "cashRate": {
    "value": 4.85,
@@ -9,7 +9,7 @@
     "date": "2026-11-03",
     "change": 0.25
    },
-   "risesThisYear": 5,
+   "risesThisYear": 0,
    "cutsThisYear": 0,
    "moves": [
     {

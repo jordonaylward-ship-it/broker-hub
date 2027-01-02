@@ -46,6 +46,37 @@ jobs:
           const strip = s => s.replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
           const unesc = s => s.replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#8217;|&rsquo;/g, "'").replace(/&#8216;|&lsquo;/g, "'").replace(/&#8220;|&#8221;|&ldquo;|&rdquo;/g, '"').replace(/&#8211;|&ndash;/g, ', ').replace(/&#8212;|&mdash;/g, ', ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n)).replace(/\s+/g, ' ').trim();
           const text = html => unesc(strip(html));
+          // a headline as plain words: decoded first, then tags taken out, then any angle bracket that is left
+          const headline = s => strip(unesc(String(s || ''))).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim();
+          // a link is kept when it is https and on the site its feed belongs to
+          const SITES = { 'RBA': 'rba.gov.au', 'FCAI': 'fcai.com.au', 'Datium Insights': 'datiuminsights.com.au', 'Savings.com.au': 'savings.com.au', 'Australian Broker': 'brokernews.com.au', 'CarExpert': 'carexpert.com.au' };
+          function link(u, src) {
+            try {
+              const site = Object.prototype.hasOwnProperty.call(SITES, src) ? SITES[src] : '';
+              const x = new URL(String(u || '').trim().replace(/&amp;/g, '&').replace(/^http:\/\//i, 'https://'));
+              if (!site || x.protocol !== 'https:' || x.username || x.password) return '';
+              const h = x.hostname.toLowerCase();
+              return h === site || h.endsWith('.' + site) ? x.href : '';
+            } catch (e) { return ''; }
+          }
+          // the list for the file: today's items first, then what the last file held, each one checked again, the newest 40 of the last 14 days
+          function merge(fresh, old, now) {
+            const seen = new Set(), day = iso(now), cutoff = iso(new Date(now).getTime() - 14 * 86400000), merged = [];
+            for (const it of [...fresh, ...(Array.isArray(old) ? old : [])]) {
+              if (!it || typeof it !== 'object') continue;
+              const s = String(it.s || ''), t = headline(it.t).slice(0, 160), u = link(it.u, s);
+              if (!t || !u) continue;
+              const key = u.replace(/[?#].*$/, '').replace(/\/+$/, '');
+              if (seen.has(key)) continue;
+              seen.add(key);
+              let d = /^\d{4}-\d{2}-\d{2}$/.test(String(it.d || '')) ? it.d : day;
+              if (d > day) d = day;
+              if (d < cutoff) continue;
+              merged.push({ t, u, d, s });
+            }
+            merged.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
+            return merged.slice(0, 40);
+          }
           const num = s => parseFloat(String(s).replace(/,/g, ''));
           const MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
           function parseDay(s) {
@@ -135,15 +166,15 @@ jobs:
             const items = [];
             for (const m of xml.matchAll(/<item>([\s\S]*?)<\/item>/g)) {
               const b = m[1];
-              const t = text((b.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/) || [])[1] || '');
-              const u = ((b.match(/<link>([\s\S]*?)<\/link>/) || [])[1] || '').trim();
+              const t = headline((b.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/) || [])[1] || '');
+              const u = link(((b.match(/<link>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/link>/) || [])[1] || ''), src);
               const d = parseDay((b.match(/<pubDate>([\s\S]*?)<\/pubDate>/) || [])[1] || '');
               if (t && u) items.push({ t, u, d, s: src });
             }
             for (const m of xml.matchAll(/<entry>([\s\S]*?)<\/entry>/g)) {
               const b = m[1];
-              const t = text((b.match(/<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/) || [])[1] || '');
-              const u = ((b.match(/<link[^>]*href="([^"]+)"/) || [])[1] || '').trim();
+              const t = headline((b.match(/<title[^>]*>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/) || [])[1] || '');
+              const u = link(((b.match(/<link[^>]*href="([^"]+)"/) || [])[1] || ''), src);
               const d = parseDay((b.match(/<(?:updated|published)>([\s\S]*?)<\/(?:updated|published)>/) || [])[1] || '');
               if (t && u) items.push({ t, u, d, s: src });
             }
@@ -176,19 +207,7 @@ jobs:
               try { await fn(); } catch (e) { fail(name, e); }
             }
             const fresh = await news();
-            const seen = new Set();
-            const cutoff = iso(today.getTime() - 14 * 86400000);
-            const merged = [];
-            for (const it of [...fresh, ...(prev.items || [])]) {
-              const key = it.u.replace(/[?#].*$/, '').replace(/\/+$/, '');
-              if (seen.has(key)) continue;
-              seen.add(key);
-              if (!it.d) it.d = iso(today);
-              if (it.d < cutoff) continue;
-              merged.push({ t: it.t.slice(0, 160), u: it.u.replace(/^http:\/\//, 'https://'), d: it.d, s: it.s });
-            }
-            merged.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : 0);
-            out.items = merged.slice(0, 40);
+            out.items = merge(fresh, prev.items, today);
             fs.writeFileSync(OUT, JSON.stringify(out, null, 1) + '\n');
             log('wrote', OUT, out.items.length, 'items,', out.errors.length, 'sources skipped');
           })().catch(e => { console.error(e); process.exit(1); });
